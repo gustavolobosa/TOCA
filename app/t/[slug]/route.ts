@@ -17,7 +17,9 @@ async function resolve(request: Request, { params }: RedirectRouteContext, recor
         tag_slug: slug, record_visit: record && !prefetch,
       }).abortSignal(AbortSignal.timeout(4000));
       if (!error && data) {
-        location = parseHttpsUrl(data.destination_url, getSiteUrl());
+        location = data.destination_type === "options"
+          ? new URL(`/opciones/${slug}`, request.url).href
+          : parseHttpsUrl(data.destination_url, getSiteUrl());
         if (record && !prefetch && !data.recorded) console.error("No se pudo registrar una visita NFC.");
       }
     } catch { console.error("No se pudo resolver el enlace NFC."); }

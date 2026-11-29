@@ -24,8 +24,7 @@ export default async function NewLinkPage({ searchParams }: NewLinkPageProps) {
         <form action={createNfcLink} className="form-stack">
           <label>
             Nombre del NFC
-            <input autoFocus maxLength={100} name="name" placeholder="Ej: Mesa 1" required />
-            <small>Usa un nombre físico fácil de reconocer.</small>
+            <input autoFocus maxLength={100} name="name" placeholder="Ej. Recepción" required />
           </label>
           <label>
             <span id="owner-label">Propietario</span>

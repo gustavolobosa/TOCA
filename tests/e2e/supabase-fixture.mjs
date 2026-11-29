@@ -10,7 +10,7 @@ const signingKey = "local-test-only-never-production";
 export async function startFixture() {
   const profiles = [{ id: adminId, name: "Administrador de prueba", email: "admin@example.com", is_admin: true, is_active: true, must_change_password: true, token_valid_after: 0, created_at: new Date().toISOString() }];
   const users = [{ id: adminId, email: profiles[0].email, password: "SoloTest123!abc", factors: [] }];
-  const links = [], events = [], history = [], sessions = new Map(), requests = [];
+  const links = [], events = [], clicks = [], history = [], sessions = new Map(), requests = [];
   const failures = new Map();
   let origin;
   const userDto = user => ({ id: user.id, email: user.email, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {}, factors: user.factors, created_at: new Date().toISOString() });
@@ -89,9 +89,18 @@ export async function startFixture() {
         const target = profileOf(body.actor); if (!target?.is_active) return fail();
         target.must_change_password = false; target.token_valid_after = Math.ceil(Date.now() / 1000); return send(null);
       }
-      if (name === "resolve_nfc") {
+      if (name === "resolve_nfc" || name === "nfc_options") {
         const link = links.find(item => item.slug === body.tag_slug && item.is_active && !item.requires_configuration && profileOf(item.owner_id)?.is_active);
         if (!link) return send(null);
+        if (link.billing_blocked || (link.billing_expires_at && Date.parse(link.billing_expires_at) <= Date.now())) return send(null);
+        if (name === "nfc_options") {
+          if (link.destination_type !== "options") return send(null);
+          if (!body.clicked_button) return send(link.option_buttons);
+          const button = link.option_buttons.find(item => item.id === body.clicked_button);
+          if (!button) return send(null);
+          clicks.push({ nfc_link_id: link.id, button_id: button.id, destination_type: button.type, title: button.title, destination_url: button.url, created_at: new Date().toISOString() });
+          return send(button.url);
+        }
         if (body.record_visit) events.push({ id: events.length + 1, nfc_link_id: link.id, destination_url: link.destination_url, destination_type: link.destination_type, created_at: new Date().toISOString() });
         return send({ destination_url: link.destination_url, destination_type: link.destination_type, recorded: body.record_visit });
       }
@@ -99,9 +108,14 @@ export async function startFixture() {
         const link = links.find(item => item.id === body.tag_id);
         const actor = profileOf(body.actor);
         if (!link || !actor?.is_active || actor.must_change_password || (link.owner_id !== body.actor && !isAdmin(body.actor)) || !profileOf(link.owner_id)?.is_active) return fail();
+        if (body.kind === null) {
+          if (body.active && (link.requires_configuration || link.billing_blocked || (link.billing_expires_at && Date.parse(link.billing_expires_at) <= Date.now()))) return fail();
+          link.is_active = body.active;
+          return send(null);
+        }
         const changed = link.destination_url !== body.url || link.destination_type !== body.kind;
-        if (!changed && link.requires_configuration && body.active) return fail();
-        Object.assign(link, { name: body.title, destination_type: body.kind, destination_url: body.url, is_active: body.active, requires_configuration: link.requires_configuration && !changed, updated_at: new Date().toISOString() });
+        if (body.buttons) link.option_buttons = body.buttons;
+        Object.assign(link, { name: body.title, destination_type: body.kind, destination_url: body.url, is_active: link.requires_configuration ? !link.billing_blocked && (!link.billing_expires_at || Date.parse(link.billing_expires_at) > Date.now()) : body.active ?? link.is_active, requires_configuration: false, updated_at: new Date().toISOString() });
         if (changed) appendHistory(link); return send(null);
       }
       if (!isAdmin(body.actor)) return fail();
@@ -110,7 +124,7 @@ export async function startFixture() {
       }
       if (name === "create_nfc") {
         if (!profileOf(body.target)?.is_active) return fail();
-        const link = { id: links.length + 1, owner_id: body.target, name: body.title, slug: body.tag_slug, destination_type: body.kind, destination_url: body.url, is_active: true, requires_configuration: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+        const link = { id: links.length + 1, owner_id: body.target, name: body.title, slug: body.tag_slug, destination_type: body.kind, destination_url: body.url, option_buttons: body.buttons ?? [], is_active: true, requires_configuration: false, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
         links.push(link); appendHistory(link); return send(link.id);
       }
       if (name === "set_profile_active") {
@@ -152,5 +166,5 @@ export async function startFixture() {
   });
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   origin = `http://127.0.0.1:${server.address().port}`;
-  return { origin, server, profiles, users, links, events, history, requests, failures };
+  return { origin, server, profiles, users, links, events, clicks, history, requests, failures };
 }

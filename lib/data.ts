@@ -3,14 +3,14 @@ import { notFound } from "next/navigation";
 import { requireAdmin, requirePanelAccount } from "@/lib/auth";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { parseId } from "@/lib/validation";
-import type { NfcLink, Profile } from "@/lib/types";
+import type { NfcLink, OptionButton, Profile } from "@/lib/types";
 
 export async function getNfc(rawId: number) {
   const { supabase } = await requirePanelAccount();
   const { data, error } = await supabase.from("nfc_links").select("*").eq("id", parseId(rawId)).maybeSingle();
   if (error) throw new Error("No pudimos cargar el NFC.");
   if (!data) notFound();
-  return data as NfcLink;
+  return data as NfcLink & { option_buttons: OptionButton[] };
 }
 
 export async function getProfiles() {

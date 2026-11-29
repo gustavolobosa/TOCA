@@ -1,6 +1,6 @@
 # Registro, compras y suscripciones de TOCA
 
-Flujo: plan y cantidad → registro con correo y contraseña → confirmar correo → checkout alojado de Mercado Pago → confirmación automática → NFC propios con destino inicial `https://example.com`.
+Flujo: plan y cantidad → registro con correo y contraseña → confirmar correo → checkout alojado de Mercado Pago → confirmación automática → NFC propios pendientes de configuración.
 
 El propietario se obtiene de la sesión verificada de TOCA. En producción, el cliente puede usar su sesión de Mercado Pago aunque tenga otro correo: la propiedad no depende del correo de la billetera. Mercado Pago puede solicitar sus propias validaciones de identidad o del medio de pago; TOCA no puede omitirlas.
 
@@ -90,7 +90,7 @@ Para un sitio comercial, Vercel indica que Hobby es de uso personal/no comercial
 
 ## 5. Qué pasa con los pagos y los NFC
 
-- **Primer cobro aprobado:** se crean exactamente las unidades compradas, con propietario autenticado de TOCA, destino `https://example.com`, nombre inicial `NFC 1`, etc. y `is_test=false` en producción.
+- **Primer cobro aprobado:** se crean exactamente las unidades compradas, con propietario autenticado de TOCA, configuración pendiente, nombre inicial `NFC 1`, etc. y `is_test=false` en producción.
 - **Notificaciones duplicadas o simultáneas:** la compra se bloquea en una transacción; no se generan unidades extra. Un pago no puede acreditarse a dos compras.
 - **Renovación aprobada:** extiende la vigencia de los mismos NFC según el período de la factura. No crea NFC adicionales ni cambia los destinos o pausas del cliente.
 - **Período:** comienza en `debit_date` de la factura de Mercado Pago y termina un mes o doce meses después, calculado en UTC. Los reintentos no suman meses desde el momento en que llega un webhook.
@@ -113,7 +113,7 @@ Esto administra el servicio digital. No programa ni despacha las etiquetas físi
 3. Elige **mensual, 1 NFC**: total **$2.618 CLP con IVA**, con renovación mensual.
 4. Abre Mercado Pago y utiliza una tarjeta real y una cuenta compradora real distinta de la cuenta vendedora. No uses el comprador ficticio ni la tarjeta `5416…2580`.
 5. Confirma el cobro. Es una compra real: se descontará dinero y se autoriza la renovación.
-6. Al volver, espera la confirmación automática. Comprueba **Mis compras**, el monto, la vigencia y que aparezca un solo NFC nuevo sin marca de prueba, propio y con destino `https://example.com`.
+6. Al volver, espera la confirmación automática. Comprueba **Mis compras**, el monto, la vigencia y que aparezca un solo NFC nuevo sin marca de prueba, propio y pendiente de configuración. Guarda su primer destino y comprueba que se active con pago vigente.
 7. Recarga y vuelve a entrar: debe seguir existiendo una sola unidad. Comprueba también el pago en Mercado Pago y que la notificación correspondiente termine con HTTP 200.
 8. Para comprobar independencia de la pestaña, en otra compra cierra la pestaña después de confirmar en Mercado Pago y vuelve al panel más tarde: el webhook debe haber asignado los NFC. Esta comprobación implica otro cobro real.
 9. Si solo querías validar el circuito, cancela la renovación en **Mis compras → Ver compra → Cancelar renovación**. Si deseas una devolución, hazla en Mercado Pago y verifica después su reflejo en TOCA.

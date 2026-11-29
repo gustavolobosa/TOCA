@@ -1,4 +1,4 @@
-import type { DestinationType, EventDestinationType } from "./types.ts";
+import type { DestinationType, DirectDestination, EventDestinationType } from "./types.ts";
 import { parseHttpsUrl } from "./urls.ts";
 
 export const destinationOptions = [
@@ -9,10 +9,11 @@ export const destinationOptions = [
 ] as const;
 
 export function destinationLabel(type: EventDestinationType) {
+  if (type === "options") return "Página de opciones";
   return destinationOptions.find(option => option.value === type)?.label ?? "Sin clasificar";
 }
 
-export function parseDestination(type: FormDataEntryValue | null, value: FormDataEntryValue | null, siteUrl?: string): { destination_type: DestinationType; destination_url: string } {
+export function parseDestination(type: FormDataEntryValue | null, value: FormDataEntryValue | null, siteUrl?: string): { destination_type: DirectDestination; destination_url: string } {
   if (!destinationOptions.some(option => option.value === type) || typeof value !== "string") {
     throw new Error("Elige un tipo de destino y completa su campo.");
   }
@@ -37,7 +38,7 @@ export function parseDestination(type: FormDataEntryValue | null, value: FormDat
     }
     return { destination_type: type, destination_url: `https://search.google.com/local/writereview?placeid=${input}` };
   }
-  return { destination_type: type as DestinationType, destination_url: parseHttpsUrl(input, siteUrl) };
+  return { destination_type: type as DirectDestination, destination_url: parseHttpsUrl(input, siteUrl) };
 }
 
 export function destinationInput(type: DestinationType, value: string) {

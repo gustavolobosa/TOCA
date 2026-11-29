@@ -72,7 +72,7 @@ Si conservas `TOCA_CHECKOUT_MODE=production`, **la confirmación en Mercado Pago
 6. Quita el código: vuelve a $5.236. Aplica TOCA1000: $2.000 netos + $380 IVA = **$2.380/mes**.
 7. Elige cuál quieres pagar y presiona **Suscribirme con Mercado Pago**. El monto mensual en Mercado Pago debe coincidir exactamente con TOCA.
 8. Completa el pago. Regresa y espera la confirmación automática; no hace falta consultar manualmente.
-9. Revisa **Mis compras**: debe mostrar código, precio, pago y dos NFC asignados. En `/panel`, comprueba dos NFC nuevos a tu nombre con destino `https://example.com`.
+9. Revisa **Mis compras**: debe mostrar código, precio, pago y dos NFC asignados. En `/panel`, comprueba dos NFC nuevos a tu nombre pendientes de configuración.
 10. Recarga la página: no deben aparecer más NFC ni otro uso consumido. El administrador debe ver un uso consumido y cero reservados para esa compra.
 11. Desde una nueva compra de la misma cuenta, aplica ese mismo código: debe rechazarse. El otro código sigue siendo utilizable una vez.
 12. Si fue una prueba real, cancela la renovación desde Mis compras cuando termines. Cancelar no devuelve el cobro ni recupera el código.
@@ -83,7 +83,7 @@ Consultas opcionales de verificación (solo lectura):
 select a.id, p.email, a.mode, a.promo_code, a.unit_net, a.quantity,
        a.total_amount, a.promo_state, a.state, a.payment_id, a.fulfilled_at,
        a.paid_until, count(n.id) as nfc_asignados,
-       coalesce(bool_and(n.destination_url = 'https://example.com'), false) as destino_inicial
+       coalesce(bool_and(n.requires_configuration and not n.is_active), false) as configuracion_pendiente
 from public.checkout_test_attempts a
 join public.profiles p on p.id = a.user_id
 left join public.nfc_links n on n.checkout_purchase_id = a.id
