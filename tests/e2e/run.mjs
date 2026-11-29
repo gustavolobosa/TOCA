@@ -69,7 +69,6 @@ async function edit(page, id, type, destination) {
   await page.goto(`${origin}/panel/${id}/editar`);
   await page.getByLabel("Tipo de destino").selectOption(type);
   await page.locator('input[name="destination"]').fill(destination);
-  await page.getByLabel("NFC activo", { exact: true }).check();
   await page.getByRole("button", { name: "Guardar cambios", exact: true }).click();
   await page.waitForURL(/panel\?updated=1/);
 }

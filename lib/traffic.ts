@@ -6,7 +6,7 @@ import type { EventDestinationType, NfcLinkSummary } from "@/lib/types";
 import type { TrafficSeries } from "@/components/traffic-plot";
 
 type DailyStat = { nfc_link_id: number; day: string; destination_type: EventDestinationType; visits: number };
-const types: EventDestinationType[] = [...destinationOptions.map(option => option.value), "unknown"];
+const types: EventDestinationType[] = [...destinationOptions.map(option => option.value), "options", "unknown"];
 const colors = ["#2458d3", "#13795b", "#7851a9", "#a84d23", "#2c788c", "#66758a"];
 
 export async function getTraffic() {

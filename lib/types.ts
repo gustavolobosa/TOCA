@@ -1,4 +1,14 @@
-export type DestinationType = "instagram" | "whatsapp" | "google_review" | "generic";
+export type DirectDestination = "instagram" | "whatsapp" | "google_review" | "generic";
+export type DestinationType = DirectDestination | "options";
+export type OptionIcon = "link" | "book" | "calendar" | "pin";
+export type OptionButton = {
+  id: string;
+  type: DirectDestination;
+  title: string;
+  description: string;
+  icon: OptionIcon;
+  url: string;
+};
 export type EventDestinationType = DestinationType | "unknown";
 
 export type Profile = {

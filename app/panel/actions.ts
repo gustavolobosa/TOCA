@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin, requirePanelAccount } from "@/lib/auth";
 import { getNfc } from "@/lib/data";
 import { parseDestination } from "@/lib/destinations";
+import { readButtons } from "@/lib/nfc-options";
 import { getSiteUrl } from "@/lib/env";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -19,15 +20,22 @@ function formError(path: string, error: unknown): never {
   redirect(`${path}?error=${encodeURIComponent(message)}`);
 }
 
+function destinationFields(form: FormData, slug: string) {
+  const type = form.get("destination_type");
+  if (type === "options") return { kind: "options", url: `/opciones/${slug}`, buttons: readButtons(form, getSiteUrl()) };
+  const destination = parseDestination(type, form.get("destination"), getSiteUrl());
+  return { kind: destination.destination_type, url: destination.destination_url };
+}
+
 export async function createNfcLink(formData: FormData) {
   const { user } = await requireAdmin();
 
   try {
     const name = parseName(formData.get("name"));
-    const destination = parseDestination(formData.get("destination_type"), formData.get("destination"), getSiteUrl());
+    const slug = randomBytes(12).toString("base64url");
     const { error } = await createSupabaseServiceClient().rpc("create_nfc", {
       actor: user.id, target: parseUserId(formData.get("owner_id")), title: name,
-      tag_slug: randomBytes(12).toString("base64url"), kind: destination.destination_type, url: destination.destination_url,
+      tag_slug: slug, ...destinationFields(formData, slug),
     });
 
     if (error) throw new Error("No pudimos crear el NFC. Comprueba que el propietario esté activo.");
@@ -42,14 +50,12 @@ export async function createNfcLink(formData: FormData) {
 export async function updateNfcLink(id: number, formData: FormData) {
   const { user } = await requirePanelAccount();
   parseId(id);
-  await getNfc(id);
+  const link = await getNfc(id);
 
   try {
     const name = parseName(formData.get("name"));
-    const destination = parseDestination(formData.get("destination_type"), formData.get("destination"), getSiteUrl());
     const { error } = await createSupabaseServiceClient().rpc("update_nfc", {
-      actor: user.id, tag_id: id, title: name, kind: destination.destination_type,
-      url: destination.destination_url, active: formData.get("is_active") === "on",
+      actor: user.id, tag_id: id, title: name, ...destinationFields(formData, link.slug), active: null,
     });
 
     if (error) throw new Error("No pudimos guardar. La cuenta debe estar activa; configura un destino nuevo si el NFC tiene una configuración pendiente.");
@@ -68,8 +74,7 @@ export async function setNfcLinkActive(id: number, nextActive: boolean) {
   if (typeof nextActive !== "boolean") throw new Error("Estado no válido.");
   if (link.requires_configuration && nextActive) redirect(`/panel/${id}/editar`);
   const { error } = await createSupabaseServiceClient().rpc("update_nfc", {
-    actor: user.id, tag_id: id, title: link.name, kind: link.destination_type,
-    url: link.destination_url, active: nextActive,
+    actor: user.id, tag_id: id, title: null, kind: null, url: null, active: nextActive,
   });
 
   if (error) {

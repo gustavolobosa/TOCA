@@ -161,7 +161,7 @@ export default function Checkout({ planId, resultPage = false, authenticated = t
       {status?.subscriptionId && <div className={status.paymentStatus === "approved" ? "notice success" : "notice"}>
         <h2>{paymentTitles[status.paymentStatus ?? ""] ?? (status.state === "cancelled" ? "Suscripción cancelada" : "Esperando confirmación del pago")}</h2>
         {status.paymentStatus === "approved" && <p>Mercado Pago confirmó {pesos(status.totalAmount ?? confirmedPlan.total * confirmedQuantity)} por {confirmedQuantity} NFC ({confirmedPlan.name.toLowerCase()}).</p>}
-        {status.fulfilled && <p><strong>Tus {confirmedQuantity} NFC fueron asignados.</strong> Se asignaron a tu cuenta con destino inicial https://example.com. Puedes configurar sus nombres y destinos en el panel.</p>}
+        {status.fulfilled && <p><strong>Tus {confirmedQuantity} NFC fueron asignados.</strong> Configura sus nombres y guarda su primer destino en el panel.</p>}
         {!isTest && status.fulfilled && (status.billingBlocked ? <p>El servicio está suspendido por un contracargo.</p> : status.paidUntil ?
           <p>Período pagado hasta {new Intl.DateTimeFormat("es-CL", { dateStyle: "long", timeStyle: "short", timeZone: "America/Santiago" }).format(new Date(status.paidUntil))}. El acceso requiere un período vigente.</p> :
           <p>Esta compra no tiene un período pagado vigente. Revisa el estado del pago antes de volver a comprar.</p>)}

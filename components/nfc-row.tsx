@@ -10,6 +10,8 @@ import { destinationInput, destinationLabel } from "@/lib/destinations";
 import type { DestinationHistory, NfcLinkSummary } from "@/lib/types";
 
 function destinationSummary(link: NfcLinkSummary) {
+  if (link.requires_configuration) return "Pendiente de configuración";
+  if (link.destination_type === "options") return destinationLabel("options");
   const value = destinationInput(link.destination_type, link.destination_url);
   if (link.destination_type === "instagram") return `Instagram · @${value}`;
   if (link.destination_type === "whatsapp") return `WhatsApp · +${value.replace(/^(56)(9)(\d{4})(\d{4})$/, "$1 $2 $3 $4")}`;
@@ -77,7 +79,7 @@ export function NfcRow({ link, owner, tocaUrl }: { link: NfcLinkSummary & { visi
         <button type="button" aria-pressed={tab === "history"} onClick={showHistory}>Historial</button>
       </div>
       {tab === "history" ? <InlineHistory id={link.id} /> : <>
-        <div className="destination-detail"><div><span className="detail-label">Destino actual</span><p>{link.destination_url}</p></div><Link className="button button-secondary" href={`/panel/${link.id}/editar`}>Editar destino</Link></div>
+        <div className="destination-detail"><div><span className="detail-label">Destino actual</span><p>{link.requires_configuration ? "Pendiente de configuración" : link.destination_type === "options" ? destinationLabel("options") : link.destination_url}</p></div><Link className="button button-secondary" href={`/panel/${link.id}/editar`}>Editar destino</Link></div>
         <div className="stable-link"><span className="detail-label">Enlace NFC</span><p>{tocaUrl}</p></div>
         <p className="detail-total">{Number(link.total_taps)} visitas históricas en total.</p>
       </>}
