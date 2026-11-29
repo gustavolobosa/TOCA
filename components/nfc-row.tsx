@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
+import { renderSVG } from "uqr";
 import { setNfcLinkActive } from "@/app/panel/actions";
 import { CopyButton } from "@/components/copy-button";
 import { DisclosureMenu } from "@/components/disclosure-menu";
@@ -51,6 +52,14 @@ export function NfcRow({ link, owner, tocaUrl }: { link: NfcLinkSummary & { visi
   }, { error: "", success: "" });
   const unpaid = link.billing_blocked || link.billing_active === false;
   function showHistory() { setOpen(true); setTab("history"); }
+  function downloadQr() {
+    const svg = renderSVG(tocaUrl, { border: 4, ecc: "M" });
+    const download = document.createElement("a");
+    const standName = link.name.replace(/[^\p{L}\p{N}-]+/gu, "-").replace(/^-+|-+$/g, "");
+    download.download = [standName, link.slug, "QR"].filter(Boolean).join("-") + ".svg";
+    download.href = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    download.click();
+  }
   return <article className="nfc-item" aria-label={link.name}>
     <div className="nfc-row">
       <h3 className="nfc-identity"><button type="button" aria-expanded={open} aria-controls={`nfc-detail-${link.id}`} onClick={() => setOpen(!open)}>
@@ -61,6 +70,7 @@ export function NfcRow({ link, owner, tocaUrl }: { link: NfcLinkSummary & { visi
       <p className={`nfc-state ${link.is_active && !unpaid ? "" : "is-paused"}`}>{unpaid ? "Sin vigencia de pago" : link.is_active ? "Activo" : "Pausado"}</p>
       <div className="nfc-actions">
         <CopyButton value={tocaUrl} />
+        <button type="button" className="copy-button" onClick={downloadQr}>Descargar QR</button>
         <DisclosureMenu label={`Acciones de ${link.name}`} trigger={<Icon name="more" />}>
           <Link href={`/panel/${link.id}/editar`}>Editar</Link>
           <button type="button" onClick={showHistory}>Ver historial</button>
