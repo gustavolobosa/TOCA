@@ -341,11 +341,14 @@ td, th { padding: 12px; border-bottom: 1px solid var(--line); }
   font-weight: 800;
 }
 .option-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 22px clamp(5px, 1.7cqw, 14px);
+  --column-gap: clamp(5px, 1.7cqw, 14px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 22px var(--column-gap);
 }
 .option-tile {
+  flex: 0 0 calc((100% - 3 * var(--column-gap)) / 4);
   display: flex;
   flex-direction: column;
   align-items: center;
