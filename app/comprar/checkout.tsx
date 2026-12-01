@@ -17,7 +17,7 @@ export default function Checkout({ planId, resultPage = false, authenticated = t
   const [quantityInput, setQuantityInput] = useState(String(initialQuantity));
   const [promoInput, setPromoInput] = useState("");
   const [promotion, setPromotion] = useState<{ promoCode: string; unitNet: number } | null>(null);
-  const terminal = status && (["empty", "failed", "cancelled"].includes(status.state) ||
+  const terminal = status && (["assigned", "empty", "failed", "cancelled"].includes(status.state) ||
     (status.paymentStatus === "approved" && status.fulfilled) ||
     ["rejected", "cancelled", "refunded", "charged_back"].includes(status.paymentStatus ?? ""));
   const active = status && !status.fulfilled && ["creating", "ready"].includes(status.state);
@@ -109,7 +109,7 @@ export default function Checkout({ planId, resultPage = false, authenticated = t
   }
 
   return <>
-    {isTest && <p className="notice"><strong>Modo de prueba.</strong> En Mercado Pago usa el comprador y la tarjeta ficticios. Al aprobarse, se crearán los NFC de prueba en tu cuenta de TOCA. No se genera un envío.</p>}
+    {isTest && <p className="notice"><strong>Modo de prueba.</strong> En Mercado Pago usa el comprador y la tarjeta ficticios. El pago de prueba se confirmará en tu cuenta de TOCA. No se genera un envío.</p>}
     {(!resultPage || status?.plan) && <section className="editor-card" aria-label="Resumen de compra">
       <h2>{plan.name}{validQuantity && <> · {quantity} NFC</>}</h2>
       {!resultPage && <div className={styles.quantity}>
@@ -155,13 +155,15 @@ export default function Checkout({ planId, resultPage = false, authenticated = t
     <section aria-live="polite" className={styles.result}>
       {error && <p className="form-error" role="alert">{error}</p>}
       {retrying && <p>Reintentaremos la consulta automáticamente. No se generará otro cobro.</p>}
+      {status?.state === "assigned" && <Link className="button button-primary" href="/panel/suscripciones">Activar en Mis suscripciones</Link>}
       {status?.state === "creating" && <p>Estamos verificando la creación del checkout. Espera el resultado antes de repetir la compra.</p>}
       {status?.state === "failed" && <p>No se creó la suscripción. Puedes iniciar otra compra.</p>}
       {resultPage && status?.state === "empty" && <p>No encontramos una compra asociada a tu cuenta.</p>}
       {status?.subscriptionId && <div className={status.paymentStatus === "approved" ? "notice success" : "notice"}>
         <h2>{paymentTitles[status.paymentStatus ?? ""] ?? (status.state === "cancelled" ? "Suscripción cancelada" : "Esperando confirmación del pago")}</h2>
         {status.paymentStatus === "approved" && <p>Mercado Pago confirmó {pesos(status.totalAmount ?? confirmedPlan.total * confirmedQuantity)} por {confirmedQuantity} NFC ({confirmedPlan.name.toLowerCase()}).</p>}
-        {status.fulfilled && <p><strong>Tus {confirmedQuantity} NFC fueron asignados.</strong> Configura sus nombres y guarda su primer destino en el panel.</p>}
+        {status.fulfilled && status.adminAssigned && <p>El pago se aplicó a tus {confirmedQuantity} NFC asignados.</p>}
+        {status.fulfilled && !status.adminAssigned && <p><strong>Tus {confirmedQuantity} NFC fueron asignados.</strong> Configura sus nombres y guarda su primer destino en el panel.</p>}
         {!isTest && status.fulfilled && (status.billingBlocked ? <p>El servicio está suspendido por un contracargo.</p> : status.paidUntil ?
           <p>Período pagado hasta {new Intl.DateTimeFormat("es-CL", { dateStyle: "long", timeStyle: "short", timeZone: "America/Santiago" }).format(new Date(status.paidUntil))}. El acceso requiere un período vigente.</p> :
           <p>Esta compra no tiene un período pagado vigente. Revisa el estado del pago antes de volver a comprar.</p>)}

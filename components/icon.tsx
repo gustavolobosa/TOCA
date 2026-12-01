@@ -1,4 +1,4 @@
-export function Icon({ name, className = "" }: { name: "chart" | "users" | "chevron" | "more" | "copy" | "info" | "card" | "nfc" | "tag"; className?: string }) {
+export function Icon({ name, className = "" }: { name: "chart" | "users" | "chevron" | "more" | "copy" | "info" | "card" | "nfc" | "tag" | "eye" | "eye-off"; className?: string }) {
   return <svg className={`icon ${className}`} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     {name === "chart" && <><path d="M5 20V11M12 20V4M19 20V8" /></>}
     {name === "users" && <><circle cx="12" cy="7" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2" /></>}
@@ -9,5 +9,7 @@ export function Icon({ name, className = "" }: { name: "chart" | "users" | "chev
     {name === "card" && <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M3 10h18M7 15h3" /></>}
     {name === "nfc" && <><rect x="5" y="3" width="14" height="18" rx="3" /><path d="M9 9a5 5 0 0 1 0 6M12 7a8 8 0 0 1 0 10M8 12h.01" /></>}
     {name === "tag" && <><path d="M3 3h7l11 11-7 7L3 10V3Z" /><circle cx="7.5" cy="7.5" r="1" /></>}
+    {name === "eye" && <><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z" /><circle cx="12" cy="12" r="2.5" /></>}
+    {name === "eye-off" && <><path d="M3 3l18 18M10 6.2a10.7 10.7 0 0 1 2-.2c6.4 0 10 6 10 6a15 15 0 0 1-2.5 2.9M6.5 7.7A15.3 15.3 0 0 0 2 12s3.6 6 10 6a10.7 10.7 0 0 0 4.4-1" /></>}
   </svg>;
 }

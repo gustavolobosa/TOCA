@@ -7,7 +7,7 @@ import { purchasePrice, type PromotionPrice } from "./promotions";
 
 const cookieName = "toca_checkout_account_v2";
 const lifetime = 60 * 60 * 24;
-export type CheckoutPurchase = { id: string; plan: PlanId; quantity: number; origin: string; userId: string; totalAmount: number; mode: CheckoutMode; buyerEmail: string; unitNet?: number; promoId?: string; promoCode?: string };
+export type CheckoutPurchase = { adminAssigned?: boolean; id: string; plan: PlanId; quantity: number; origin: string; userId: string; totalAmount: number; mode: CheckoutMode; buyerEmail: string; unitNet?: number; promoId?: string; promoCode?: string };
 export type CheckoutSession = CheckoutPurchase & { expires: number };
 function signature(value: string) {
   const secret = checkoutSecret("CHECKOUT_SESSION_SECRET");

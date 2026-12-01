@@ -6,15 +6,15 @@ import type { CheckoutPurchase } from "./session";
 import { promotionError } from "./promotions";
 
 export type Attempt = {
-  id: string; plan: string; quantity: number; user_id: string | null; origin: string | null;
+  admin_assigned: boolean; id: string; plan: string; quantity: number; user_id: string | null; origin: string | null;
   total_amount: number | null; payment_id: string | null; fulfilled_at: string | null;
-  subscription_id: string | null; state: "creating" | "ready" | "failed" | "cancelled"; created_at: string;
+  subscription_id: string | null; state: "assigned" | "creating" | "ready" | "failed" | "cancelled"; created_at: string;
   renewal_status: string | null; next_payment_at: string | null;
   mode: CheckoutMode; buyer_email: string | null; paid_until: string | null; billing_blocked: boolean;
   promo_id: string | null; promo_code: string | null; unit_net: number | null;
   promo_state: "reserved" | "consumed" | "released" | null; promo_expires_at: string | null; promo_cancelled_at: string | null;
 };
-const columns = "id,plan,quantity,user_id,origin,total_amount,payment_id,fulfilled_at,subscription_id,state,created_at,mode,renewal_status,next_payment_at,buyer_email,paid_until,billing_blocked,promo_id,promo_code,unit_net,promo_state,promo_expires_at,promo_cancelled_at";
+const columns = "admin_assigned,id,plan,quantity,user_id,origin,total_amount,payment_id,fulfilled_at,subscription_id,state,created_at,mode,renewal_status,next_payment_at,buyer_email,paid_until,billing_blocked,promo_id,promo_code,unit_net,promo_state,promo_expires_at,promo_cancelled_at";
 const storageError = () => new CheckoutError("No se pudo acceder a tus compras. Revisa las variables y la migración de Supabase.", 503);
 function db() {
   try { return createSupabaseServiceClient(); } catch { throw storageError(); }
@@ -24,7 +24,7 @@ export function purchaseFromAttempt(attempt: Attempt): CheckoutPurchase {
     throw new CheckoutError("Esta compra no tiene un usuario asociado. Las pruebas anteriores se conservan sin asignar NFC.", 409);
   }
   if ((attempt.mode !== "test" && attempt.mode !== "production") || (attempt.mode === "production" && !attempt.buyer_email)) throw storageError();
-  return { id: attempt.id, plan: attempt.plan, quantity: attempt.quantity, userId: attempt.user_id, origin: attempt.origin, totalAmount: attempt.total_amount!, mode: attempt.mode, buyerEmail: attempt.buyer_email ?? testBuyerEmail,
+  return { adminAssigned: attempt.admin_assigned, id: attempt.id, plan: attempt.plan, quantity: attempt.quantity, userId: attempt.user_id, origin: attempt.origin, totalAmount: attempt.total_amount!, mode: attempt.mode, buyerEmail: attempt.buyer_email ?? testBuyerEmail,
     unitNet: attempt.unit_net ?? undefined, promoId: attempt.promo_id ?? undefined, promoCode: attempt.promo_code ?? undefined };
 }
 export async function findAttempt(id: string, userId?: string) {
@@ -42,11 +42,18 @@ export async function getAttempt(purchase: CheckoutPurchase) {
   return data;
 }
 export async function listAttempts(userId: string) {
-  const { data, error } = await db().from("checkout_test_attempts").select(columns).eq("user_id", userId).order("created_at", { ascending: false }).limit(50);
+  const { data, error } = await db().from("checkout_test_attempts").select(columns).eq("user_id", userId).eq("admin_assigned", false).order("created_at", { ascending: false }).limit(50);
   if (error) throw storageError();
   return data as Attempt[];
 }
 export async function claimAttempt(purchase: CheckoutPurchase) {
+  if (purchase.adminAssigned) {
+    // Solo una pestaña puede tomar la asignación y crear la suscripción en Mercado Pago.
+    const { data, error } = await db().from("checkout_test_attempts").update({ state: "creating", origin: purchase.origin })
+      .eq("id", purchase.id).eq("user_id", purchase.userId).eq("admin_assigned", true).eq("state", "assigned").select("id").maybeSingle();
+    if (error) throw storageError();
+    return Boolean(data);
+  }
   if (await getAttempt(purchase)) return false;
   const { error } = await db().from("checkout_test_attempts").insert({ id: purchase.id, plan: purchase.plan, quantity: purchase.quantity,
     user_id: purchase.userId, origin: purchase.origin, total_amount: purchase.totalAmount, mode: purchase.mode, buyer_email: purchase.buyerEmail,
@@ -92,7 +99,7 @@ export async function recordPayment(purchase: CheckoutPurchase, subscriptionId: 
 
 export async function reconciliationBatch() {
   const { data, error } = await db().from("checkout_test_attempts").select(columns).eq("mode", "production")
-    .neq("state", "failed").not("user_id", "is", null).order("last_reconciled_at", { ascending: true, nullsFirst: true }).limit(20);
+    .not("state", "in", "(assigned,failed)").not("user_id", "is", null).order("last_reconciled_at", { ascending: true, nullsFirst: true }).limit(20);
   if (error) throw storageError();
   return data as Attempt[];
 }

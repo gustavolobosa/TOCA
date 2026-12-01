@@ -38,7 +38,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
       <Link aria-current={history ? "page" : undefined} href={base+"?vista=pagos"}>Historial de pagos</Link></nav>
     <div className={styles.sectionHeading}><h2>{history ? filter ? "Pagos de esta suscripción" : "Historial de pagos" : archived ? "Compras anteriores" : "Tus suscripciones"}</h2>
       {filter ? <Link href={base+"?vista=pagos"}>Ver todos los pagos</Link> : <small>IVA incluido</small>}</div>
-    {list && <div className={styles.list}>{list.purchases.map((purchase,index) => <SubscriptionCard key={purchase.id} initial={purchase} now={list.now} index={index} />)}</div>}
+    {list && <div className={styles.list}>{list.purchases.map((purchase,index) => <SubscriptionCard key={purchase.id} initial={purchase} now={list.now} index={index} checkoutMode={mode} />)}</div>}
     {ledger && ledger.payments.length > 0 && <table className={styles.table}><thead><tr><th>Fecha</th><th>Suscripción</th><th>Estado</th><th>Monto</th><th><span className={styles.srOnly}>Comprobante</span></th></tr></thead>
       <tbody>{ledger.payments.map(p => <tr key={p.payment_id}><td>{billingDate(p.approved_at ?? p.period_start)}{!p.approved_at && <small>Inicio del período</small>}</td>
         <td>{plans[p.purchase.plan].name} · {p.purchase.quantity} NFC</td><td><span className={`${styles.badge} ${p.status === "approved" && !p.refunded_amount ? styles.green : styles.neutral}`}>{paymentLabel(p.status,p.refunded_amount)}</span>

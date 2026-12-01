@@ -40,6 +40,7 @@ export type NfcLink = {
 
 export type NfcLinkSummary = NfcLink & {
   billing_active?: boolean;
+  awaiting_first_payment?: boolean;
   total_taps: number;
   last_touched_at: string | null;
 };
@@ -60,4 +61,4 @@ export type DestinationHistory = {
   created_at: string;
 };
 
-export type ActionState = { error?: string; success?: string; password?: string; email?: string };
+export type ActionState = { error?: string; success?: string };

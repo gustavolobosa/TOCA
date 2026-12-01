@@ -9,3 +9,11 @@ export function isNfcQuantity(value: unknown): value is number {
 }
 export function isPlan(value: unknown): value is PlanId { return value === "mensual" || value === "anual"; }
 export function pesos(value: number) { return new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(value); }
+
+export const maxMonthlyUnitNet = 1000000;
+export function assignedMonthlyPrice(quantity: number, unitNet: number) {
+  if (!isNfcQuantity(quantity) || !Number.isInteger(unitNet) || unitNet < 1 || unitNet > maxMonthlyUnitNet) return null;
+  const net = quantity * unitNet;
+  const vat = Math.round(net * 19 / 100);
+  return { net, vat, total: net + vat };
+}

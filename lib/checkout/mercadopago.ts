@@ -116,7 +116,7 @@ export async function startCheckout(purchase: CheckoutPurchase) {
     });
   } catch (error) {
     if (error instanceof ProviderError && error.providerStatus === 400) {
-      await saveAttempt(purchase, { state: "failed" });
+      await saveAttempt(purchase, { state: purchase.adminAssigned ? "assigned" : "failed" });
       throw new CheckoutError("Mercado Pago rechazó la creación de la suscripción.");
     }
     // Un timeout puede ocurrir después de crear la suscripción: solo reconciliar, nunca repetir el POST.
@@ -138,9 +138,10 @@ async function invoicesFor(subscriptionId: string, mp: Client, paymentId?: numbe
 }
 export async function checkoutStatus(purchase: CheckoutPurchase, notifiedPaymentId?: number, provider?: Client): Promise<CheckoutStatus> {
   const attempt = await getAttempt(purchase);
-  const base = { purchaseId: purchase.id, mode: purchase.mode, plan: purchase.plan, quantity: purchase.quantity, totalAmount: purchase.totalAmount,
+  const base = { adminAssigned: purchase.adminAssigned, purchaseId: purchase.id, mode: purchase.mode, plan: purchase.plan, quantity: purchase.quantity, totalAmount: purchase.totalAmount,
     unitNet: purchase.unitNet, promoCode: purchase.promoCode, promoState: attempt?.promo_state ?? undefined, reference: reference(purchase) };
   if (!attempt) return { ...base, state: "empty" };
+  if (attempt.state === "assigned") return { ...base, state: "assigned" };
   if (attempt.state === "failed") return { ...base, state: "failed" };
   const mp = provider ?? client(purchase.mode);
   await verifySeller(purchase.mode, mp);
@@ -181,7 +182,8 @@ export async function checkoutStatus(purchase: CheckoutPurchase, notifiedPayment
     paymentId: latest?.id, paymentStatus: latest?.status ?? "pending", paymentDetail: latest?.status_detail };
 }
 export type CheckoutStatus = {
-  state: "empty" | "creating" | "ready" | "failed" | "cancelled";
+  adminAssigned?: boolean;
+  state: "assigned" | "empty" | "creating" | "ready" | "failed" | "cancelled";
   purchaseId?: string; fulfilled?: boolean; totalAmount?: number; mode?: CheckoutMode; paidUntil?: string; billingBlocked?: boolean;
   plan?: CheckoutPurchase["plan"]; quantity?: number; reference?: string; subscriptionId?: string; subscriptionStatus?: string;
   checkoutUrl?: string; paymentId?: number; paymentStatus?: string; paymentDetail?: string;
@@ -191,7 +193,7 @@ export async function cancelCheckout(purchase: CheckoutPurchase) {
   const mp = client(purchase.mode);
   await verifySeller(purchase.mode, mp);
   const attempt = await getAttempt(purchase);
-  if (!attempt || attempt.state === "failed") return;
+  if (!attempt || attempt.state === "assigned" || attempt.state === "failed") return;
   const subscription = await findSubscription(purchase, attempt.subscription_id, mp);
   if (!subscription) throw new CheckoutError("Todavía verificamos la creación. Espera el resultado antes de iniciar otra compra.", 409);
   if (!["cancelled", "canceled"].includes(subscription.status)) {
