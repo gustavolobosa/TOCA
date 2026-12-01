@@ -5,6 +5,7 @@ import { requireAccount } from "@/lib/auth";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { parsePassword } from "@/lib/validation";
 import type { ActionState } from "@/lib/types";
+import { revalidatePath } from "next/cache";
 
 export async function changePassword(_state: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireAccount();
@@ -25,4 +26,24 @@ export async function changePassword(_state: ActionState, formData: FormData): P
   const { error: profileError } = await createSupabaseServiceClient().rpc("complete_password_change", { actor: user.id });
   if (profileError) return { error: "La contraseña cambió, pero no pudimos completar la actualización de seguridad. Contacta al administrador." };
   redirect("/ingresar?password_changed=1");
+}
+
+export async function skipPasswordChange() {
+  const { profile, user } = await requireAccount();
+  if (!profile.must_change_password) redirect("/panel");
+  if (profile.is_admin) redirect("/cuenta/clave");
+
+  const { error } = await createSupabaseServiceClient()
+    .from("profiles")
+    .update({ must_change_password: false })
+    .eq("id", user.id)
+    .eq("is_active", true)
+    .eq("is_admin", false)
+    .eq("must_change_password", true)
+    .eq("token_valid_after", profile.token_valid_after);
+
+  if (error) redirect("/cuenta/clave?skip_error=1");
+
+  revalidatePath("/panel", "layout");
+  redirect("/panel");
 }
