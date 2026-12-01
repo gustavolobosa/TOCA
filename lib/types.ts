@@ -40,6 +40,7 @@ export type NfcLink = {
 
 export type NfcLinkSummary = NfcLink & {
   billing_active?: boolean;
+  awaiting_first_payment?: boolean;
   total_taps: number;
   last_touched_at: string | null;
 };

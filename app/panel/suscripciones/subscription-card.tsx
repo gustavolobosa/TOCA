@@ -8,8 +8,12 @@ import { plans, pesos } from "@/lib/pricing";
 
 import styles from "./page.module.css";
 
-export function SubscriptionCard({ initial, now, index }: { initial: BillingPurchase; now: number; index: number }) {
+export function SubscriptionCard({ initial, now, index, checkoutMode }: {
+  initial: BillingPurchase; now: number; index: number; checkoutMode: BillingPurchase["mode"] | null;
+}) {
   const router = useRouter();
+  const [activating, setActivating] = useState(false);
+  const [activationError, setActivationError] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [detail, setDetail] = useState<BillingDetail | null>(null);
   const [loading, setLoading] = useState(false);
@@ -44,7 +48,7 @@ export function SubscriptionCard({ initial, now, index }: { initial: BillingPurc
   }, [endpoint]);
 
   useEffect(() => {
-    if (initial.state === "failed" || initial.state === "cancelled" || (initial.fulfilled && initial.renewalStatus)) return;
+    if (initial.state === "assigned" || initial.state === "failed" || initial.state === "cancelled" || (initial.fulfilled && initial.renewalStatus)) return;
     // Los cobros ya conciliados se muestran desde el resumen guardado.
 
     const timer = setTimeout(() => { void load(); }, index * 800);
@@ -61,6 +65,21 @@ export function SubscriptionCard({ initial, now, index }: { initial: BillingPurc
     return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", refreshVisible); };
   }, [detail, loading, cancelling, load]);
 
+  async function activate() {
+    setActivating(true); setActivationError("");
+    try {
+      const response = await fetch(`/api/checkout?compra=${purchase.id}`, { method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "activateAssigned", expectedTotal: purchase.totalAmount }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "No pudimos abrir el pago.");
+      if (result.checkoutUrl) window.location.assign(result.checkoutUrl);
+      else router.push(`/comprar/resultado/${purchase.id}`);
+    } catch (err) {
+      setActivationError(err instanceof Error ? err.message : "No pudimos abrir el pago. Intenta nuevamente.");
+      setActivating(false);
+    }
+  }
   function manage() {
     setConfirm(false); setError("");
     if (purchase.state !== "failed" && purchase.state !== "cancelled") void load();
@@ -86,13 +105,20 @@ export function SubscriptionCard({ initial, now, index }: { initial: BillingPurc
   const description = cancelled && paid ? "Servicio hasta el " + billingDate(purchase.paidUntil)
     : cancelled ? "Sin próximas renovaciones" : renewalDate ? "Renueva el " + renewalDate
     : purchase.paidUntil ? "Período pagado hasta el " + billingDate(purchase.paidUntil)
+    : purchase.state === "assigned" ? "Activa tu suscripción para habilitar tus NFC."
     : purchase.mode === "test" ? "Compra de prueba" : "Próximo cobro por confirmar";
   return <article className={styles.card}>
-    <div><h3>{plan.name} · {purchase.quantity} NFC</h3><p>{description}</p></div>
+    <div><h3>{plan.name} · {purchase.quantity} NFC</h3><p>{description}</p>
+      {purchase.adminAssigned && purchase.unitNet && <p>{pesos(purchase.unitNet)} netos por NFC al mes · Subtotal {pesos(purchase.unitNet * purchase.quantity)} · IVA (19 %) {pesos(purchase.totalAmount - purchase.unitNet * purchase.quantity)}</p>}</div>
     <div className={styles.badges}><span className={`${styles.badge} ${styles[state.tone]}`}>{cancelled ? "Renovación cancelada" : state.label}</span>
       {purchase.mode === "test" && <span className={styles.badge}>Prueba</span>}</div>
     <div className={styles.price}>{pesos(purchase.totalAmount)} <small>/ {plan.period}</small></div>
-    <button className={styles.link} onClick={manage}>Administrar</button>
+    {purchase.state === "assigned"
+      ? <button className={`button button-primary ${styles.activate}`} disabled={activating || checkoutMode !== purchase.mode} onClick={activate}>
+        {checkoutMode !== purchase.mode ? "Pago no disponible en este entorno" : activating ? "Abriendo pago…" : `Activar por ${pesos(purchase.totalAmount)} al mes`}
+      </button>
+      : <button className={styles.link} onClick={manage}>Administrar</button>}
+    {activationError && <p role="alert" className="form-error">{activationError}</p>}
     {success && <small role="status">Renovación cancelada correctamente.</small>}
     <dialog ref={dialog} className={styles.dialog} aria-labelledby={`manage-${purchase.id}`}
       onCancel={e=>{if (cancelLock.current) e.preventDefault();}}>

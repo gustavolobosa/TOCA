@@ -15,15 +15,18 @@ async function handle(request: Request) {
     const origin = checkoutOrigin(request.headers.get("host"));
     if (request.method !== "GET" && request.headers.get("origin") !== origin) throw new CheckoutError("Origen no permitido.", 403);
     const { user } = await checkoutAccount();
-    let session: CheckoutPurchase | null = await readSession(origin, user.id);
     const purchaseId = new URL(request.url).searchParams.get("compra");
+    let session: CheckoutPurchase | null = null;
     if (purchaseId) {
       const purchase = await findAttempt(purchaseId, user.id);
       if (!purchase) throw new CheckoutError("Compra no encontrada.", 404);
       session = purchaseFromAttempt(purchase);
-    } else if (!session) {
-      const latest = (await listAttempts(user.id)).find(item => item.mode === checkoutMode());
-      if (latest) session = purchaseFromAttempt(latest);
+    } else {
+      session = await readSession(origin, user.id);
+      if (!session) {
+        const latest = (await listAttempts(user.id)).find(item => item.mode === checkoutMode());
+        if (latest) session = purchaseFromAttempt(latest);
+      }
     }
     if (request.method === "POST") {
       if (!request.headers.get("content-type")?.startsWith("application/json") || Number(request.headers.get("content-length")) > 600) throw new CheckoutError("Solicitud inválida.");
@@ -32,6 +35,13 @@ async function handle(request: Request) {
       let body;
       try { body = JSON.parse(raw); } catch { throw new CheckoutError("Solicitud inválida."); }
       if (!body || typeof body !== "object") throw new CheckoutError("Solicitud inválida.");
+      if (body.action === "activateAssigned") {
+        if (!purchaseId || !session?.adminAssigned) throw new CheckoutError("Asignación no encontrada.", 404);
+        if (body.expectedTotal !== session.totalAmount) throw new CheckoutError("Revisa el total antes de activar la suscripción.", 409);
+        await startCheckout({ ...session, origin });
+        return Response.json(await checkoutStatus(session), { headers });
+      }
+      if (session?.adminAssigned && body.action !== "cancel") throw new CheckoutError("Abre esta asignación desde Mis suscripciones.", 409);
       if (body.action === "quote" || body.action === "prepare") {
         const mode = checkoutMode();
         if (!mode) throw new CheckoutError("Las compras nuevas están deshabilitadas.", 503);

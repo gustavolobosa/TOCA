@@ -2,7 +2,7 @@ import type { PlanId } from "@/lib/pricing";
 
 export type BillingPurchase = {
   id: string; plan: PlanId; quantity: number; totalAmount: number; unitNet: number | null; promoCode: string | null;
-  mode: "test" | "production"; state: "creating" | "ready" | "failed" | "cancelled";
+  adminAssigned: boolean; mode: "test" | "production"; state: "assigned" | "creating" | "ready" | "failed" | "cancelled";
   renewalStatus: string | null; nextPaymentDate: string | null;
   hasSubscription: boolean; fulfilled: boolean; paidUntil: string | null; blocked: boolean; createdAt: string;
 };
@@ -21,6 +21,7 @@ export function billingState(purchase: BillingPurchase, detail: BillingDetail | 
   const renewal = detail?.providerStatus ?? purchase.renewalStatus;
   if (purchase.state === "cancelled" || ["cancelled", "canceled"].includes(renewal ?? "")) return { label: "Cancelada", tone: "neutral" };
   if (purchase.state === "failed") return { label: "No completada", tone: "neutral" };
+  if (purchase.state === "assigned") return { label: "Pendiente de pago", tone: "amber" };
   if (purchase.blocked) return { label: "Servicio suspendido", tone: "danger" };
   if (renewal === "paused") return { label: "Renovación pausada", tone: "amber" };
   const paid = purchase.mode === "test" ? purchase.fulfilled : Boolean(purchase.paidUntil && Date.parse(purchase.paidUntil) > now);

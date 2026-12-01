@@ -1,6 +1,8 @@
 import { ActionForm } from "@/components/action-form";
 import { getProfiles } from "@/lib/data";
 import { createUser, setUserActive } from "./actions";
+import { AssignedNfcFields } from "./assigned-nfc-fields";
+import { checkoutMode } from "@/lib/checkout/config";
 import { InitialPasswordField } from "./initial-password-field";
 
 export default async function UsersPage() {
@@ -14,6 +16,7 @@ export default async function UsersPage() {
           <label>Correo<input name="email" required type="email" maxLength={254} autoComplete="email" /></label>
           <InitialPasswordField />
           <small id="initial-password-help">Mínimo 6 caracteres, sin obligación de incluir números ni símbolos. El usuario deberá cambiarla al entrar. No se enviará un correo.</small>
+          <AssignedNfcFields mode={checkoutMode()} />
         </ActionForm>
       </section>
       <section aria-label="Cuentas existentes" className="user-list">

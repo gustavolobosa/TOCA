@@ -34,6 +34,7 @@
 .inputs input,.inputs select,.promo input { border:1px solid #a9b9ca; border-radius:6px; padding:8px; background:#fff; color:var(--ink); font:inherit; }.promo summary { color:var(--blue-dark); cursor:pointer; }.promo label { margin-top:8px; }.dialogActions { margin-top:16px; }
 .management { justify-items:start; }.confirmCancel { border:0; border-radius:6px; color:white; background:var(--danger); padding:11px 16px; }.srOnly { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 @media(max-width:760px){
+ .activate { grid-column:1/-1; }
  .main { padding-top:24px; }.summary { grid-template-columns:1fr; padding:22px; gap:14px; }.next { border:0; border-top:1px solid #587491; padding:12px 0 0; }
  .card { grid-template-columns:minmax(0,1fr) auto; padding:14px; gap:10px; }.card > .link { justify-self:end; }.badges { justify-self:end; }
  .table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }.table,.table tbody { display:block; }.table tr { display:grid; grid-template-columns:1fr auto; gap:3px 12px; border-bottom:1px solid var(--line); padding:12px 0; }

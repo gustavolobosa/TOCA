@@ -17,7 +17,7 @@ async function handle(request: Request, context: { params: Promise<{ id: string 
     if (!attempt) throw new CheckoutError("Suscripción no encontrada.", 404);
     const purchase = purchaseFromAttempt(attempt);
     if (request.method === "POST") {
-      if (attempt.state === "failed") throw new CheckoutError("Esta compra no tiene una suscripción para cancelar.", 409);
+      if (attempt.state === "assigned" || attempt.state === "failed") throw new CheckoutError("Esta compra no tiene una suscripción para cancelar.", 409);
       // Este endpoint solo cancela. Nunca recibe importes, usuarios ni IDs del proveedor del cliente.
       await cancelCheckout(purchase);
       attempt = await findAttempt(id, user.id);
@@ -31,7 +31,7 @@ async function handle(request: Request, context: { params: Promise<{ id: string 
       ? { payments: [], paymentCount: 0, paymentPage: 0 }
       : await billingPayments(attempt, page);
     let providerStatus: string | null = null, nextPaymentDate: string | null = null, warning: string | null = null;
-    if (attempt.state !== "failed") {
+    if (attempt.state !== "assigned" && attempt.state !== "failed") {
       try {
         const live = await billingSubscription(purchase, attempt.subscription_id);
         providerStatus = live?.status ?? null; nextPaymentDate = live?.nextPaymentDate ?? null;

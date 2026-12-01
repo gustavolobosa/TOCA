@@ -67,7 +67,7 @@ export function NfcRow({ link, owner, tocaUrl }: { link: NfcLinkSummary & { visi
       </button></h3>
       <p className="nfc-destination"><span className="mobile-label">Destino actual</span>{destinationSummary(link)}</p>
       <p className="nfc-visits"><span className="mobile-label">Visitas del mes</span><span aria-label={`${link.visits} visitas en el mes`}>{String(link.visits).replace(/\B(?=(\d{3})+(?!\d))/g, ".")}</span></p>
-      <p className={`nfc-state ${link.is_active && !unpaid ? "" : "is-paused"}`}>{unpaid ? "Sin vigencia de pago" : link.is_active ? "Activo" : "Pausado"}</p>
+      <p className={`nfc-state ${link.is_active && !unpaid ? "" : "is-paused"}`}>{link.awaiting_first_payment ? "Pendiente de pago" : unpaid ? "Sin vigencia de pago" : link.is_active ? "Activo" : "Pausado"}</p>
       <div className="nfc-actions">
         <CopyButton value={tocaUrl} />
         <button type="button" className="copy-button" onClick={downloadQr}>Descargar QR</button>

@@ -7,7 +7,7 @@ import type { BillingPurchase, BillingPayment } from "@/lib/billing";
 
 export function billingPurchase(attempt: Attempt): BillingPurchase {
   if (!isPlan(attempt.plan) || !attempt.user_id || !Number.isSafeInteger(attempt.total_amount)) throw new CheckoutError("No pudimos leer esta suscripción.", 503);
-  return { id: attempt.id, plan: attempt.plan, quantity: attempt.quantity, totalAmount: attempt.total_amount!,
+  return { adminAssigned: attempt.admin_assigned, id: attempt.id, plan: attempt.plan, quantity: attempt.quantity, totalAmount: attempt.total_amount!,
     renewalStatus: attempt.renewal_status, nextPaymentDate: attempt.next_payment_at,
     unitNet: attempt.unit_net, promoCode: attempt.promo_code, mode: attempt.mode, state: attempt.state,
     hasSubscription: Boolean(attempt.subscription_id), fulfilled: Boolean(attempt.fulfilled_at), paidUntil: attempt.paid_until,
@@ -17,10 +17,10 @@ export async function billingPurchases(userId: string, page: number, archived: b
   const now = Date.now();
   const timestamp = new Date(now).toISOString();
   const past = `state.eq.failed,and(state.eq.cancelled,or(paid_until.is.null,paid_until.lte.${timestamp},billing_blocked.eq.true))`;
-  const current = `state.in.(creating,ready),and(state.eq.cancelled,paid_until.gt.${timestamp},billing_blocked.eq.false)`;
+  const current = `state.in.(assigned,creating,ready),and(state.eq.cancelled,paid_until.gt.${timestamp},billing_blocked.eq.false)`;
   const db = createSupabaseServiceClient();
   const query = db.from("checkout_test_attempts")
-    .select("id,plan,quantity,total_amount,renewal_status,next_payment_at,unit_net,promo_code,mode,state,subscription_id,fulfilled_at,paid_until,billing_blocked,created_at,user_id", { count: "exact" })
+    .select("admin_assigned,id,plan,quantity,total_amount,renewal_status,next_payment_at,unit_net,promo_code,mode,state,subscription_id,fulfilled_at,paid_until,billing_blocked,created_at,user_id", { count: "exact" })
     .eq("user_id", userId).or(archived ? past : current).order("paid_until", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).order("id").range(page * 10, page * 10 + 9);
   const [{ data, error, count }, prior] = await Promise.all([query, archived ? null :
     db.from("checkout_test_attempts").select("id", { count: "exact", head: true }).eq("user_id", userId).or(past)]);
