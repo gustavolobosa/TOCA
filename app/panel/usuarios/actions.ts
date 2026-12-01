@@ -24,7 +24,7 @@ export async function createUser(_state: ActionState, formData: FormData): Promi
   });
   if (profileError) return { error: "La cuenta se creó en Auth, pero su acceso quedó bloqueado. Revisa el perfil antes de intentar crearla de nuevo." };
   revalidatePath("/panel/usuarios");
-  return { success: "Cuenta creada. Comparte la contraseña temporal por un canal privado; no se envió por correo.", email, password };
+  return { success: "Cuenta creada correctamente." };
 }
 
 export async function setUserActive(target: string, active: boolean, _state: ActionState): Promise<ActionState> {

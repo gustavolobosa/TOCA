@@ -1,6 +1,7 @@
 import { ActionForm } from "@/components/action-form";
 import { getProfiles } from "@/lib/data";
 import { createUser, setUserActive } from "./actions";
+import { InitialPasswordField } from "./initial-password-field";
 
 export default async function UsersPage() {
   const profiles = await getProfiles();
@@ -11,7 +12,7 @@ export default async function UsersPage() {
         <ActionForm action={createUser} label="Crear usuario">
           <label>Nombre<input name="name" required maxLength={100} autoComplete="name" /></label>
           <label>Correo<input name="email" required type="email" maxLength={254} autoComplete="email" /></label>
-          <label>Contraseña inicial<input name="password" required type="password" minLength={6} maxLength={128} autoComplete="new-password" aria-describedby="initial-password-help" /></label>
+          <InitialPasswordField />
           <small id="initial-password-help">Mínimo 6 caracteres, sin obligación de incluir números ni símbolos. El usuario deberá cambiarla al entrar. No se enviará un correo.</small>
         </ActionForm>
       </section>

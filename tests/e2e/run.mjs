@@ -62,8 +62,7 @@ async function createAccount(page, name, email, password) {
   await page.getByLabel("Correo", { exact: true }).fill(email);
   await page.getByLabel("Contraseña inicial", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Crear usuario", exact: true }).click();
-  const receipt = page.getByLabel("Contraseña temporal", { exact: true });
-  await receipt.waitFor(); return receipt.inputValue();
+  await page.getByRole("status").filter({ hasText: "Cuenta creada correctamente." }).waitFor();
 }
 async function edit(page, id, type, destination) {
   await page.goto(`${origin}/panel/${id}/editar`);
@@ -112,9 +111,10 @@ try {
   await admin.getByRole("button", { name: "Crear usuario", exact: true }).click();
   await admin.getByRole("alert").filter({ hasText: "6 a 128" }).waitFor();
   check("El servidor rechaza claves iniciales cortas antes de crear cuentas aunque se omita la validación del navegador", fixture.requests.filter(request => request.path === "/auth/v1/admin/users").length === creationRequests && !fixture.profiles.some(item => item.email === "invalid@example.com"));
-  const passwordA = await createAccount(admin, "TOCA E2E A", "e2e-a@example.com", "abcdef");
-  const passwordB = await createAccount(admin, "TOCA E2E B", "e2e-b@example.com", "ghijkl");
-  check("Se conservan exactamente las contraseñas iniciales elegidas por el administrador", passwordA === "abcdef" && passwordB === "ghijkl");
+  const passwordA = "abcdef", passwordB = "ghijkl";
+  await createAccount(admin, "TOCA E2E A", "e2e-a@example.com", passwordA);
+  await createAccount(admin, "TOCA E2E B", "e2e-b@example.com", passwordB);
+  check("Se conservan exactamente las contraseñas iniciales elegidas por el administrador", fixture.users.find(item => item.email === "e2e-a@example.com")?.password === passwordA && fixture.users.find(item => item.email === "e2e-b@example.com")?.password === passwordB);
   check("Las contraseñas temporales no aparecen en los logs de Next.js", !logs.includes(passwordA) && !logs.includes(passwordB));
   const ownerA = fixture.profiles.find(item => item.email === "e2e-a@example.com");
   const ownerB = fixture.profiles.find(item => item.email === "e2e-b@example.com");

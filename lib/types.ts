@@ -60,4 +60,4 @@ export type DestinationHistory = {
   created_at: string;
 };
 
-export type ActionState = { error?: string; success?: string; password?: string; email?: string };
+export type ActionState = { error?: string; success?: string };
