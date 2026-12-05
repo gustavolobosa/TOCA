@@ -150,7 +150,7 @@ export default function Checkout({ planId, resultPage = false, authenticated = t
         {busy ? "Preparando compra…" : "Suscribirme con Mercado Pago"}
       </button>}
       {status?.checkoutUrl && status.subscriptionStatus === "pending" && !busy &&
-        <a className="button button-primary" href={status.checkoutUrl} rel="noreferrer">Continuar en Mercado Pago</a>}
+        <a className="button button-primary" href={status.checkoutUrl} rel="noreferrer">Continuar</a>}
     </section>}
     <section aria-live="polite" className={styles.result}>
       {error && <p className="form-error" role="alert">{error}</p>}

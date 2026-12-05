@@ -138,9 +138,9 @@ export function SubscriptionCard({ initial, now, index, checkoutMode }: {
         {purchase.blocked && <p>Servicio suspendido por contracargo.</p>}
         {detail?.warning && <p role="status">{detail.warning}</p>}
         <div className={styles.management}>
-          {purchase.mode === "production" && <Link className="button button-secondary" onClick={()=>dialog.current?.close()}
-            href={`/panel/suscripciones?vista=pagos&compra=${purchase.id}`}>Ver pagos de esta suscripción</Link>}
-          <Link href={`/comprar/resultado/${purchase.id}`}>{purchase.fulfilled || cancelled || purchase.state === "failed" ? "Ver detalle de la compra" : "Ver compra y completar pago"}</Link>
+          <Link className="button button-primary" href={`/comprar/resultado/${purchase.id}`}>
+            {purchase.fulfilled || cancelled || purchase.state === "failed" ? "Ver detalle de la compra" : "Ver compra y completar pago"}
+          </Link>
           {(error || detail?.warning || (!detail && !cancelled && purchase.state !== "failed")) && <button className={styles.link} disabled={loading} onClick={()=>void load()}>{loading ? "Actualizando…" : "Actualizar estado"}</button>}
           {canCancel && <button className={styles.cancel} onClick={()=>{ controller.current?.abort(); setLoading(false); setError(""); setConfirm(true); }}>Cancelar renovación</button>}
         </div>
