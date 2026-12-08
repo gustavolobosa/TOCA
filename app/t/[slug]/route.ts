@@ -1,3 +1,4 @@
+import { groupEntryUrl, groupIdPattern, groupOptionsPath } from "@/lib/nfc-groups";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { getSiteUrl } from "@/lib/env";
 import { parseHttpsUrl } from "@/lib/urls";
@@ -17,9 +18,14 @@ async function resolve(request: Request, { params }: RedirectRouteContext, recor
         tag_slug: slug, record_visit: record && !prefetch,
       }).abortSignal(AbortSignal.timeout(4000));
       if (!error && data) {
-        location = data.destination_type === "options"
-          ? new URL(`/opciones/${slug}`, request.url).href
-          : parseHttpsUrl(data.destination_url, getSiteUrl());
+        if (data.destination_type === "options") {
+          const groupId = String(data.destination_url).split("/").at(-1) ?? "";
+          const path = groupIdPattern.test(groupId) && data.destination_url === groupOptionsPath(groupId)
+            ? groupEntryUrl(groupId, slug) : `/opciones/${slug}`;
+          location = new URL(path, request.url).href;
+        } else {
+          location = parseHttpsUrl(data.destination_url, getSiteUrl());
+        }
         if (record && !prefetch && !data.recorded) console.error("No se pudo registrar una visita NFC.");
       }
     } catch { console.error("No se pudo resolver el enlace NFC."); }

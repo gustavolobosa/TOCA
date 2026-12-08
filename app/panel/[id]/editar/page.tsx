@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { SubmitButton } from "@/components/submit-button";
+import { getGroup } from "@/lib/group-data";
 import { getNfc } from "@/lib/data";
 import { DestinationFields } from "@/components/destination-fields";
 
@@ -22,6 +23,7 @@ export default async function EditLinkPage({ params, searchParams }: EditLinkPag
   if (!Number.isSafeInteger(id) || id < 1) notFound();
 
   const link = await getNfc(id);
+  const group = link.group_id ? await getGroup(link.group_id) : null;
   const action = updateNfcLink.bind(null, id);
 
   return (
@@ -39,7 +41,10 @@ export default async function EditLinkPage({ params, searchParams }: EditLinkPag
             <input defaultValue={link.name} maxLength={100} name="name" required />
           </label>
           {link.requires_configuration && <p className="notice">Este NFC tiene una configuración pendiente. Guarda el primer destino para activarlo si el pago está vigente.</p>}
-          <DestinationFields type={link.requires_configuration ? "instagram" : link.destination_type} url={link.requires_configuration ? "" : link.destination_url} buttons={link.option_buttons} />
+          {group ? <>
+            <input type="hidden" name="group_id" value={group.id} />
+            <p>Destino administrado por <Link href={`/panel/grupos/${group.id}`}>{group.name}</Link>.</p>
+          </> : <DestinationFields type={link.requires_configuration ? "instagram" : link.destination_type} url={link.requires_configuration ? "" : link.destination_url} buttons={link.option_buttons} />}
           {link.billing_expires_at && <p className="muted">Este NFC también requiere un período pagado vigente. Puedes revisarlo en <Link href="/cuenta/compras">Mis compras</Link>.</p>}
           <div className="form-actions">
             <Link className="button button-secondary" href="/panel">Cancelar</Link>
