@@ -1,3 +1,4 @@
+import { groupIdPattern, tagSlugPattern } from "@/lib/nfc-groups";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { getSiteUrl } from "@/lib/env";
 import { parseHttpsUrl } from "@/lib/urls";
@@ -12,10 +13,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ slu
         (origin && origin !== "null" && origin !== new URL(request.url).origin && origin !== getSiteUrl())) {
       return new Response(null, { status: 403 });
     }
-    const id = (await request.formData()).get("button");
-    if (/^[A-Za-z0-9_-]{8,32}$/.test(slug) && typeof id === "string" && /^[a-zA-Z0-9_-]{1,36}$/.test(id)) {
-      const { data, error } = await createSupabaseServiceClient().rpc("nfc_options", { tag_slug: slug, clicked_button: id })
-        .abortSignal(AbortSignal.timeout(4000));
+    const form = await request.formData();
+    const id = form.get("button");
+    const group = groupIdPattern.test(slug);
+    const source = form.get("origen");
+    if ((group || tagSlugPattern.test(slug)) && typeof id === "string" && /^[a-zA-Z0-9_-]{1,36}$/.test(id) &&
+      (!group || source === "" || (typeof source === "string" && tagSlugPattern.test(source)))) {
+      const service = createSupabaseServiceClient();
+      const request = group
+        ? service.rpc("group_nfc_options", { group_key: slug, origin_slug: source || null, clicked_button: id })
+        : service.rpc("nfc_options", { tag_slug: slug, clicked_button: id });
+      const { data, error } = await request.abortSignal(AbortSignal.timeout(4000));
       if (!error && typeof data === "string") location = parseHttpsUrl(data, getSiteUrl());
     }
   } catch { console.error("No se pudo abrir la opción del NFC."); }

@@ -54,8 +54,10 @@ export async function updateNfcLink(id: number, formData: FormData) {
 
   try {
     const name = parseName(formData.get("name"));
+    if ((formData.get("group_id") || null) !== (link.group_id ?? null)) throw new Error("La agrupación del NFC cambió. Recarga la página.");
+    const fields = link.group_id ? { kind: null, url: null } : destinationFields(formData, link.slug);
     const { error } = await createSupabaseServiceClient().rpc("update_nfc", {
-      actor: user.id, tag_id: id, title: name, ...destinationFields(formData, link.slug), active: null,
+      actor: user.id, tag_id: id, title: name, ...fields, active: null,
     });
 
     if (error) throw new Error("No pudimos guardar. La cuenta debe estar activa; configura un destino nuevo si el NFC tiene una configuración pendiente.");

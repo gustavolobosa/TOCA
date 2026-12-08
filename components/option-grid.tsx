@@ -1,3 +1,4 @@
+import { GroupOrigin } from "./group-origin";
 import Image from "next/image";
 import type { DirectDestination, OptionButton, OptionIcon } from "@/lib/types";
 
@@ -16,7 +17,7 @@ export function OptionSymbol({ name }: { name: IconName }) {
   return <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{shapes[name]}</svg>;
 }
 
-export function OptionGrid({ buttons, slug }: { buttons: OptionButton[]; slug?: string }) {
+export function OptionGrid({ buttons, slug, origin }: { buttons: OptionButton[]; slug?: string; origin?: string }) {
   const tiles = buttons.map(button => {
     const icon = button.type === "generic" ? button.icon : button.type;
     const content = <>
@@ -29,6 +30,6 @@ export function OptionGrid({ buttons, slug }: { buttons: OptionButton[]; slug?: 
   });
   return <div className="options-public">
     <h1 className="wordmark">TOCA</h1>
-    {slug ? <form className="option-grid" method="post" action={`/opciones/${slug}/abrir`}>{tiles}</form> : <div className="option-grid">{tiles}</div>}
+    {slug ? <form className="option-grid" method="post" action={`/opciones/${slug}/abrir`}>{origin !== undefined && <GroupOrigin groupId={slug} origin={origin} />}{tiles}</form> : <div className="option-grid">{tiles}</div>}
   </div>;
 }

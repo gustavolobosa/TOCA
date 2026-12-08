@@ -1,14 +1,14 @@
 "use client";
 
 import { useId, useState } from "react";
-import type { TrafficData } from "@/lib/traffic";
+type Slice = { id: string; label: string; color: string; visits: number };
 
 const count = new Intl.NumberFormat("es-CL");
 const percent = new Intl.NumberFormat("es-CL", { style: "percent", maximumFractionDigits: 1 });
 const share = (visits: number, total: number) => visits / total < 0.001 ? "<0,1 %" : percent.format(visits / total);
 const point = (angle: number) => `${100 + 90 * Math.sin(angle)},${100 - 90 * Math.cos(angle)}`;
 
-export function TrafficPie({ distribution, total }: Pick<TrafficData, "distribution" | "total">) {
+export function TrafficPie({ distribution, total }: { distribution: Slice[]; total: number }) {
   const titleId = useId();
   const detailId = useId();
   const [hovered, setHovered] = useState<string | null>(null);

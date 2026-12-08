@@ -1,22 +1,35 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { requirePanelAccount } from "@/lib/auth";
-import { destinationLabel, destinationOptions } from "@/lib/destinations";
-import { trafficMonthPeriod } from "@/lib/format";
+import { destinationLabel } from "@/lib/destinations";
+import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import type { EventDestinationType, NfcLinkSummary } from "@/lib/types";
-import type { TrafficSeries } from "@/components/traffic-plot";
 
 type DailyStat = { nfc_link_id: number; day: string; destination_type: EventDestinationType; visits: number };
-const types: EventDestinationType[] = [...destinationOptions.map(option => option.value), "options", "unknown"];
-const colors = ["#2458d3", "#13795b", "#7851a9", "#a84d23", "#2c788c", "#66758a"];
+export type CalendarDay = { date: string; total: number; tags: { id: number; name: string; uses: number }[] };
+export type Journey = { options: number; direct: number; destinations: { key: string; label: string; clicks: number; direct: number }[] };
 
-export async function getTraffic() {
-  const period = trafficMonthPeriod();
-  const { since, today, previousSince, previousUntil, comparisonUntil, dates } = period;
+export function adjacentMonth(month: string, offset: number) {
+  const date = new Date(`${month}-01T12:00:00Z`);
+  date.setUTCMonth(date.getUTCMonth() + offset);
+  return date.toISOString().slice(0, 7);
+}
+
+export async function getTraffic(month: string, today: string) {
   const { supabase } = await requirePanelAccount();
+  const since = `${month}-01`;
+  const nextMonth = adjacentMonth(month, 1);
+  const last = new Date(`${nextMonth}-01T12:00:00Z`);
+  last.setUTCDate(0);
+  const days: CalendarDay[] = Array.from({ length: last.getUTCDate() }, (_, i) => ({
+    date: `${month}-${String(i + 1).padStart(2, "0")}`, total: 0, tags: [],
+  }));
+  const lastDay = days[days.length - 1].date;
+  const until = lastDay < today ? lastDay : today;
   const links: NfcLinkSummary[] = [], stats: DailyStat[] = [];
   let error = false;
   try {
-    // shortcut: límites del MVP; pasar a agregación SQL antes de 1000 NFC o 25000 grupos diarios.
+    // Límites del MVP para las vistas existentes de resúmenes y estadísticas diarias.
     let count = 1;
     while (links.length < count) {
       const result = await supabase.from("nfc_link_summaries").select("*", { count: "exact" })
@@ -28,59 +41,108 @@ export async function getTraffic() {
     count = links.length ? 1 : 0;
     while (stats.length < count) {
       const result = await supabase.from("nfc_daily_stats").select("nfc_link_id,day,destination_type,visits", { count: "exact" })
-        .gte("day", previousSince).lte("day", today).order("nfc_link_id").order("day").order("destination_type")
-        .range(stats.length, stats.length + 499);
+        .gte("day", since).lte("day", until)
+        .order("nfc_link_id").order("day").order("destination_type").range(stats.length, stats.length + 499);
       if (result.error || result.count === null || result.count > 25000 || (!result.data?.length && result.count > stats.length)) throw new Error();
       count = result.count;
       stats.push(...(result.data ?? []) as DailyStat[]);
     }
   } catch { error = true; }
 
-  const dayIndex = new Map(dates.map((day, index) => [day, index]));
-  const allRows = links.map(link => ({ ...link, visits: 0 }));
-  const byId = new Map(allRows.map(link => [link.id, link]));
-  const monthlyStats: DailyStat[] = [];
-  let total = 0, previousTotal = 0, comparisonTotal = 0;
-  if (!error) for (const stat of stats) {
-    const row = byId.get(stat.nfc_link_id);
-    if (!row) continue;
-    const value = Number(stat.visits);
-    if (!Number.isSafeInteger(value) || value < 0 || !types.includes(stat.destination_type) ||
-        !/^\d{4}-\d{2}-\d{2}$/.test(stat.day) || stat.day < previousSince || stat.day > today) { error = true; break; }
-    if (stat.day >= since) {
-      if (!dayIndex.has(stat.day)) { error = true; break; }
-      row.visits += value;
-      total += value;
-      if (stat.day <= comparisonUntil) comparisonTotal += value;
-      monthlyStats.push(stat);
-    } else if (stat.day <= previousUntil) previousTotal += value;
-    if (![total, previousTotal, comparisonTotal].every(Number.isSafeInteger)) { error = true; break; }
+  const rows = links.map(link => ({ ...link, visits: 0 })).sort((a, b) => a.name.localeCompare(b.name, "es", { numeric: true }) || a.id - b.id);
+  const byId = new Map(rows.map(link => [link.id, link]));
+  const names = new Set<string>(), duplicateNames = new Set<string>();
+  for (const link of rows) {
+    if (names.has(link.name)) duplicateNames.add(link.name);
+    names.add(link.name);
   }
-  const rows = error ? [] : allRows.sort((a, b) => a.name.localeCompare(b.name, "es") || a.id - b.id);
-  const ranked = rows.filter(row => row.visits > 0).sort((a, b) => b.visits - a.visits || a.id - b.id);
-  const hasOthers = ranked.length > 6;
-  const displayed = hasOthers ? ranked.slice(0, 5) : ranked;
-  const uniqueName = (link: NfcLinkSummary) => links.filter(item => item.name === link.name).length > 1 ? `${link.name} · ${link.slug.slice(-4)}` : link.name;
-  const totalSeries: TrafficSeries[] = [{ id: "total", label: "Todas las visitas", color: colors[0], values: dates.map(() => 0) }];
-  const nfcSeries: TrafficSeries[] = displayed.map((link, index) => ({ id: String(link.id), label: uniqueName(link), color: colors[index], values: dates.map(() => 0) }));
-  if (hasOthers) nfcSeries.push({ id: "others", label: `Otros NFC (${ranked.length - 5})`, color: colors[5], values: dates.map(() => 0) });
-  const destinationSeries: TrafficSeries[] = error ? [] : types.filter(kind => monthlyStats.some(stat => stat.destination_type === kind && Number(stat.visits) > 0))
-    .map(kind => ({ id: kind, label: destinationLabel(kind), color: colors[types.indexOf(kind)], values: dates.map(() => 0) }));
-  const byNfc = new Map(nfcSeries.map(item => [item.id, item]));
-  const byDestination = new Map(destinationSeries.map(item => [item.id, item]));
-  if (!error) for (const stat of monthlyStats) {
-    const index = dayIndex.get(stat.day)!;
-    const value = Number(stat.visits);
-    totalSeries[0].values[index] += value;
-    const nfc = byNfc.get(String(stat.nfc_link_id)) ?? byNfc.get("others");
-    if (nfc) nfc.values[index] += value;
-    const destination = byDestination.get(stat.destination_type);
-    if (destination) destination.values[index] += value;
+  const perDay = days.map(() => new Map<number, number>());
+  const perType = new Map<EventDestinationType, number>();
+  let total = 0;
+  for (const stat of stats) {
+    const link = byId.get(stat.nfc_link_id);
+    if (!link) continue;
+    const index = Number(stat.day.slice(8)) - 1;
+    const amount = Number(stat.visits);
+    if (days[index]?.date !== stat.day || !Number.isSafeInteger(amount) || amount < 0 || !Number.isSafeInteger(total + amount)) {
+      error = true;
+      break;
+    }
+    link.visits += amount;
+    total += amount;
+    days[index].total += amount;
+    perDay[index].set(link.id, (perDay[index].get(link.id) ?? 0) + amount);
+    perType.set(stat.destination_type, (perType.get(stat.destination_type) ?? 0) + amount);
   }
-  const distribution = destinationSeries.map(item => ({ id: item.id, label: item.label, color: item.color, visits: item.values.reduce((sum, value) => sum + value, 0) }));
-  return { ...period, rows, totalSeries, nfcSeries, destinationSeries, distribution, hasOthers, error,
-    linkCount: links.length, activeNfcCount: ranked.length, total: error ? 0 : total,
-    variation: !error && previousTotal > 0 ? (comparisonTotal - previousTotal) / previousTotal : null };
+  days.forEach((day, index) => {
+    day.tags = Array.from(perDay[index], ([id, uses]) => {
+      const link = byId.get(id)!;
+      return { id, name: duplicateNames.has(link.name) ? `${link.name} · ${link.slug.slice(-4)}` : link.name, uses };
+    }).sort((a, b) => b.uses - a.uses || a.name.localeCompare(b.name, "es", { numeric: true }));
+  });
+  return { days, rows, perType, total, error, active: rows.filter(link => link.visits > 0).length };
 }
 
-export type TrafficData = Awaited<ReturnType<typeof getTraffic>>;
+// Las etiquetas autorizadas proceden de RLS,
+// y la consulta privilegiada vuelve a comprobar el propietario en la misma lectura.
+export async function getJourney(month: string, traffic: Awaited<ReturnType<typeof getTraffic>>): Promise<Journey> {
+  const { supabase, isAdmin, user } = await requirePanelAccount();
+  const options = traffic.perType.get("options") ?? 0;
+  const direct = traffic.total - options;
+  const destinations = new Map<string, { label: string; clicks: number; direct: number; titles: Map<string, number> }>();
+  const visible = new Set(traffic.rows.map(row => row.id));
+  const start = `${month}-01 00:00:00 America/Santiago`;
+  const end = `${adjacentMonth(month, 1)}-01 00:00:00 America/Santiago`;
+  function entry(type: EventDestinationType, url = "") {
+    const key = type === "generic" ? `url:${url}` : type;
+    let item = destinations.get(key);
+    if (!item) {
+      let label = destinationLabel(type);
+      if (type === "generic") {
+        try { label = new URL(url).hostname; } catch { /* Enlaces heredados. */ }
+      }
+      item = { label, direct: 0, clicks: 0, titles: new Map() };
+      destinations.set(key, item);
+    }
+    return item;
+  }
+  for (const [type, visits] of traffic.perType) {
+    if (type !== "options" && type !== "generic") entry(type).direct = visits;
+  }
+  if (traffic.perType.get("generic")) {
+    let after = 0;
+    while (true) {
+      const { data, error } = await supabase.from("redirect_events").select("id,nfc_link_id,destination_url")
+        .eq("destination_type", "generic").gte("created_at", start).lt("created_at", end)
+        .gt("id", after).order("id").limit(500);
+      if (error) throw error;
+      if (!data?.length) break;
+      for (const row of data) if (visible.has(row.nfc_link_id)) entry("generic", row.destination_url).direct++;
+      after = data[data.length - 1].id;
+    }
+  }
+  if (visible.size) {
+    const service = createSupabaseServiceClient();
+    let after = 0;
+    while (true) {
+      let query = service.from("nfc_option_clicks").select("id,nfc_link_id,destination_type,destination_url,title,nfc_links!inner(owner_id)")
+        .gte("created_at", start).lt("created_at", end).gt("id", after).order("id").limit(500);
+      if (!isAdmin) query = query.eq("nfc_links.owner_id", user.id);
+      const { data, error } = await query;
+      if (error) throw error;
+      if (!data?.length) break;
+      for (const row of data) {
+        if (!visible.has(row.nfc_link_id)) continue;
+        const item = entry(row.destination_type, row.destination_url);
+        item.clicks++;
+        if (row.destination_type === "generic") item.titles.set(row.title, (item.titles.get(row.title) ?? 0) + 1);
+      }
+      after = data[data.length - 1].id;
+    }
+  }
+  return { options, direct, destinations: Array.from(destinations, ([key, item]) => ({
+    key: createHash("sha256").update(key).digest("hex"),
+    label: Array.from(item.titles).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"))[0]?.[0] ?? item.label,
+    clicks: item.clicks, direct: item.direct,
+  })).sort((a, b) => b.clicks + b.direct - a.clicks - a.direct || a.label.localeCompare(b.label, "es")) };
+}

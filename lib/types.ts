@@ -22,7 +22,18 @@ export type Profile = {
   created_at: string;
 };
 
+export type NfcGroup = {
+  id: string;
+  owner_id: string;
+  name: string;
+  destination_type: DestinationType;
+  destination_url: string;
+  option_buttons: OptionButton[];
+  revision: number;
+};
+
 export type NfcLink = {
+  group_id?: string | null;
   id: number;
   owner_id: string;
   name: string;
