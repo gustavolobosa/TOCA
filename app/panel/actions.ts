@@ -43,7 +43,6 @@ export async function createNfcLink(formData: FormData) {
     formError("/panel/nuevo", error);
   }
 
-  revalidatePath("/panel");
   revalidatePath("/panel/actividad");
   redirect("/panel/actividad?created=1");
 }
@@ -66,7 +65,6 @@ export async function updateNfcLink(id: number, formData: FormData) {
     formError(`/panel/${id}/editar`, error);
   }
 
-  revalidatePath("/panel");
   revalidatePath("/panel/actividad");
   revalidatePath(`/panel/${id}`);
   redirect("/panel/actividad?updated=1");
@@ -85,7 +83,6 @@ export async function setNfcLinkActive(id: number, nextActive: boolean) {
     return { error: "No pudimos cambiar el estado. Intenta de nuevo." };
   }
 
-  revalidatePath("/panel");
   revalidatePath("/panel/actividad");
   return {};
 }

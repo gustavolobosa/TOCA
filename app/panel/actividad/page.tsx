@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getFloorTags } from "../plano/data";
 import { TrafficChart } from "@/components/traffic-chart";
+import styles from "@/components/traffic-chart.module.css";
 import { NfcRow } from "@/components/nfc-row";
 import { VisitsRealtime } from "@/components/visits-realtime";
 import { requirePanelAccount } from "@/lib/auth";
 import { getProfiles } from "@/lib/data";
-import { adjacentMonth, getJourney, getTraffic } from "@/lib/traffic";
+import { getTraffic } from "@/lib/traffic";
 import { statsStartDay } from "@/lib/format";
 import { parsePage } from "@/lib/validation";
 import { getSiteUrl } from "@/lib/env";
@@ -13,7 +15,7 @@ import { getSiteUrl } from "@/lib/env";
 export const dynamic = "force-dynamic";
 
 export default async function ActivityPage({ searchParams }: {
-  searchParams: Promise<{ created?: string; updated?: string; error?: string; page?: string; mes?: string; vista?: string }>;
+  searchParams: Promise<{ created?: string; updated?: string; error?: string; page?: string; mes?: string; vista?: string; cliente?: string }>;
 }) {
   const [query, { isAdmin, profile }] = await Promise.all([searchParams, requirePanelAccount()]);
   let page: number;
@@ -22,29 +24,39 @@ export default async function ActivityPage({ searchParams }: {
   const currentMonth = today.slice(0, 7);
   const month = query.mes ?? currentMonth;
   if (typeof month !== "string" || !/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month) || month > currentMonth) notFound();
-  const [data, owners] = await Promise.all([getTraffic(month, today), isAdmin ? getProfiles() : Promise.resolve([])]);
-  const journey = data.error ? null : await getJourney(month, data).catch(() => null);
-  const href = (targetMonth: string, targetPage = 0) => {
+  const managing = query.vista === "nfc" || page > 0;
+  const ownerId = isAdmin ? (query.cliente ?? "") : profile.id;
+  if (!isAdmin && query.cliente && query.cliente !== ownerId) notFound();
+  const [data, owners, floorTags] = await Promise.all([
+    getTraffic(month, today, !managing),
+    isAdmin ? getProfiles() : Promise.resolve([]),
+    !managing && ownerId ? getFloorTags(ownerId).catch(() => null) : Promise.resolve([]),
+  ]);
+  const owner = isAdmin ? owners.find(item => item.id === ownerId) : profile;
+  if (ownerId && !owner) notFound();
+  const href = (targetMonth: string, targetPage = 0, list = false) => {
     const params = new URLSearchParams();
     if (targetMonth !== currentMonth) params.set("mes", targetMonth);
+    if (list) params.set("vista", "nfc");
     if (targetPage) params.set("page", String(targetPage));
     return params.size ? `/panel/actividad?${params}` : "/panel/actividad";
   };
   const rows = data.rows.slice(page * 50, page * 50 + 50);
   const siteUrl = getSiteUrl();
-  const pageUrl = (value: number) => href(month, value);
-  return <main className="panel-main" id="main-content">
+  const pageUrl = (value: number) => href(month, value, true);
+  return <main className={`panel-main ${styles.activity}`} id="main-content">
     <VisitsRealtime />
-    <TrafficChart title={isAdmin ? "Actividad" : profile.name} month={month} today={today}
-      days={data.days} total={data.total} active={data.active} linkCount={data.rows.length} error={data.error}
-      initialShowJourney={query.vista === "destinos"} journey={journey}
-      previousHref={month > "1000-01" ? href(adjacentMonth(month, -1)) : null}
-      nextHref={month < currentMonth ? href(adjacentMonth(month, 1)) : null} />
-    <section className="nfc-section" aria-labelledby="nfc-title">
-      <div className="panel-heading"><h2 id="nfc-title">NFC</h2>{isAdmin && <Link className="button button-primary" href="/panel/nuevo">Agregar NFC</Link>}</div>
+    {!managing && <TrafficChart context={isAdmin ? "Todos los comercios" : profile.name} today={today}
+      floor={{ owner: ownerId, name: owner?.name ?? "", clients: owners.map(({id,name}) => ({id,name})), isAdmin, tags: floorTags ?? [], loadError: floorTags === null, siteUrl }}
+      names={data.names} records={data.records} firstDate={data.firstDate}
+      linkCount={data.rows.length} error={data.error} clicksError={data.clicksError} />}
       {query.created && <p className="notice success" role="status">Enlace creado. Ya puedes copiarlo a NFC Tools.</p>}
       {query.updated && <p className="notice success" role="status">Cambios guardados.</p>}
       {query.error && <p className="notice error" role="alert">{query.error}</p>}
+    {managing && <section>
+      <Link className="back-link" href={href(month)}>Volver a Actividad</Link>
+      <header className="panel-heading"><h1>Administrar NFC</h1>{isAdmin && <Link className="button button-primary" href="/panel/nuevo">Agregar NFC</Link>}</header>
+      {data.error && <p role="alert">No pudimos cargar los NFC.</p>}
       {!data.error && (rows.length ? <>
         <div className="nfc-columns" aria-hidden="true"><span>{isAdmin ? "Nombre / Propietario" : "Nombre"}</span><span>Destino actual</span><span>Visitas del mes</span><span>Estado</span><span /></div>
         <div className="link-list">{rows.map(link => <NfcRow key={link.id} link={link} owner={isAdmin ? owners.find(owner => owner.id === link.owner_id)?.name ?? "Sin perfil" : undefined} tocaUrl={`${siteUrl}/t/${link.slug}`} />)}</div>
@@ -56,6 +68,6 @@ export default async function ActivityPage({ searchParams }: {
         {page > 0 && <Link href={pageUrl(page - 1)}>Anterior</Link>}
         {(page + 1) * 50 < data.rows.length && <Link href={pageUrl(page + 1)}>Siguiente</Link>}
       </nav>
-    </section>
+    </section>}
   </main>;
 }

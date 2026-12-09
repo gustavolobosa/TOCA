@@ -215,6 +215,25 @@ fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 20px; min-width
 .checkbox-label { grid-template-columns: 20px minmax(0, 1fr); align-items: start; }
 input[type="checkbox"] { min-height: 20px; height: 20px; width: 20px; padding: 0; accent-color: var(--blue); }
 .form-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px; }
+.password-skip {
+  display: grid;
+  justify-items: center;
+  margin-top: 12px;
+  text-align: center;
+}
+.password-skip .text-button {
+  min-height: 44px;
+  padding-inline: 12px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.password-skip .text-button:hover {
+  color: var(--blue-dark);
+}
+.password-skip p {
+  margin: 0;
+  font-size: 13px;
+}
 .users-layout { display: grid; grid-template-columns: minmax(260px, .8fr) minmax(0, 1.2fr); gap: 32px; align-items: start; }
 .password-field { display: grid; gap: 8px; }
 .password-field-input { position: relative; }

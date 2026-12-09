@@ -6,7 +6,7 @@ export default function NotFound() {
       <div className="brand-mark" aria-hidden="true">T</div>
       <h1>No encontramos esta página</h1>
       <p>Revisa la dirección o vuelve al panel de TOCA.</p>
-      <Link className="button button-primary" href="/panel">Ir al panel</Link>
+      <Link className="button button-primary" href="/panel/actividad">Ir al panel</Link>
     </main>
   );
 }

@@ -23,6 +23,6 @@ export async function savePositions(owner: string, moves: Move[]) {
   if (error) return error.message.includes("Layout conflict")
     ? "Otra persona movió una de estas etiquetas. Revisa su posición actual antes de moverla de nuevo."
     : "No pudimos guardar el plano. Vuelve a intentarlo.";
-  revalidatePath("/panel");
+  revalidatePath("/panel/actividad");
   return "";
 }
