@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { defaultAuthPath } from "@/lib/auth-return";
 import { requireAccount } from "@/lib/auth";
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import { parsePassword } from "@/lib/validation";
@@ -30,7 +31,7 @@ export async function changePassword(_state: ActionState, formData: FormData): P
 
 export async function skipPasswordChange() {
   const { profile, user } = await requireAccount();
-  if (!profile.must_change_password) redirect("/panel");
+  if (!profile.must_change_password) redirect(defaultAuthPath);
   if (profile.is_admin) redirect("/cuenta/clave");
 
   const { error } = await createSupabaseServiceClient()
@@ -45,5 +46,5 @@ export async function skipPasswordChange() {
   if (error) redirect("/cuenta/clave?skip_error=1");
 
   revalidatePath("/panel", "layout");
-  redirect("/panel");
+  redirect(defaultAuthPath);
 }

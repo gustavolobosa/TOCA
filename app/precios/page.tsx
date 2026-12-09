@@ -1,63 +1,84 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import { plans, pesos } from "@/lib/pricing";
-import { checkoutEnabled } from "@/lib/checkout/config";
 
-import { PublicFooter, PublicHeader } from "@/components/public-navigation";
+import { MarketingPage } from "@/components/marketing-page";
+import { checkoutEnabled } from "@/lib/checkout/config";
+import { plans, pesos } from "@/lib/pricing";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
   title: "Precios por NFC | TOCA",
-  description: `TOCA desde ${pesos(plans.mensual.net)} + IVA al mes por NFC o ${pesos(plans.anual.net)} + IVA al año. Incluye soporte acrílico, configuración inicial y acceso al panel.`,
+  description: `TOCA desde ${pesos(plans.mensual.net)} + IVA al mes por NFC. Compara el pago mensual y anual. Incluye soporte acrílico, configuración y acceso al panel.`,
 };
 
 export default function PricingPage() {
-  return <div className={styles.page}>
-    <PublicHeader current="precios" />
-    <main id="contenido" className={styles.main}>
-      <div className={styles.intro}>
-        <h1>Un precio simple, por NFC.</h1>
-        <p>Elige cómo pagar. Ambos planes incluyen lo mismo.</p>
-      </div>
+  const online = checkoutEnabled();
 
-      <section className={styles.plans} aria-label="Planes de TOCA">
-        {(["mensual", "anual"] as const).map(id => {
-          const plan = plans[id];
-          return <article key={id} className={`${styles.plan} ${id === "anual" ? styles.annual : ""}`} aria-labelledby={`plan-${id}`}>
-            <h2 id={`plan-${id}`}>{plan.name}</h2>
-            <p className={styles.price}>{pesos(plan.net)} <span>+ IVA</span></p>
-            <p className={styles.period}>por NFC al {plan.period} · {pesos(plan.total)} con IVA</p>
-            <p className={styles.billing}>{id === "anual" ? <><strong>2 meses de regalo.</strong> Pagas 10 y usas 12. Cobro anual por adelantado.</> : "Pago mes a mes."}</p>
-            {checkoutEnabled() ? <Link className={`button button-primary ${styles.action}`} href={`/comprar?plan=${id}`}>
-              Elegir plan {id}
-            </Link> : <a className={`button button-primary ${styles.action}`}
-              aria-label={`Consultar el plan ${id} por WhatsApp`}
-              href={getWhatsAppUrl(`Hola, quiero contratar el plan ${id} de TOCA: ${pesos(plan.net)} + IVA por NFC al ${plan.period}.`)}>
-              Consultar por WhatsApp
-            </a>}
-          </article>;
-        })}
-      </section>
-      <p className={styles.currency}>Precios por NFC en pesos chilenos. Mostramos el precio neto y el total con IVA.</p>
+  return (
+    <MarketingPage current="precios">
+      <main id="contenido" className={styles.main}>
+        <header className={styles.intro}>
+          <h1>Elige cómo pagar tu soporte TOCA.</h1>
+          <p>Ambos planes incluyen el soporte acrílico con NFC, la configuración inicial y el panel para cambiar tu enlace y consultar las visitas.</p>
+        </header>
 
-      <section className={styles.included} aria-labelledby="incluye">
-        <div>
-          <h2 id="incluye">Listo para tu comercio.</h2>
-          <ul>
-            <li>NFC con soporte acrílico y uno de nuestros diseños disponibles.</li>
-            <li>Configuración inicial incluida.</li>
-            <li>Acceso al panel para cambiar el enlace y consultar las visitas.</li>
-          </ul>
-          <p className={styles.sizes}>S: 8 × 8 cm · M: 12 × 12 cm · L: 11 × 14 cm.<br />Elige el tamaño. El precio es el mismo.</p>
+        <div className={styles.comparison}>
+          <section className={styles.sizes} aria-labelledby="tamanos">
+            <Image className={styles.photo} src="/images/soportes-tamanos.webp" width={1050} height={700}
+              sizes="(max-width: 760px) 37vw, (max-width: 1280px) 42vw, 510px"
+              alt="Comparación de los tres tamaños del soporte acrílico TOCA." />
+            <div className={styles.details}>
+              <h2 id="tamanos">Tres tamaños, un mismo precio.</h2>
+              <dl className={styles.measures}>
+                <div><dt>S</dt><dd>8 × 8 cm</dd></div>
+                <div><dt>M</dt><dd>12 × 12 cm</dd></div>
+                <div><dt>L</dt><dd>11 × 14 cm</dd></div>
+              </dl>
+            </div>
+          </section>
+          <div>
+            <section className={styles.plans} aria-label="Planes por soporte en pesos chilenos">
+              {(["mensual", "anual"] as const).map((id) => {
+                const plan = plans[id];
+                return (
+                  <article className={styles.plan} key={id} aria-labelledby={`plan-${id}`}>
+                    <h2 id={`plan-${id}`}>{plan.name}</h2>
+                    <p className={styles.price}>{pesos(plan.total)} <span>con IVA</span></p>
+                    <p className={styles.total}>Por soporte al {plan.period}. Neto {pesos(plan.net)}.</p>
+                    <p className={styles.terms}>
+                      {id === "anual" ? "Pagas 10 meses y usas 12. Un cobro al año por adelantado." : "Paga un mes a la vez."}
+                    </p>
+                    {online ? (
+                      <Link className={`button button-primary ${styles.action}`} href={`/comprar?plan=${id}`}>
+                        Elegir plan {id}
+                      </Link>
+                    ) : (
+                      <a className={`button button-primary ${styles.action}`}
+                        href={getWhatsAppUrl(`Hola, quiero contratar el plan ${id} de TOCA: ${pesos(plan.net)} + IVA por NFC al ${plan.period}.`)}
+                        aria-label={`Consultar el plan ${id} por WhatsApp`}>
+                        Consultar por WhatsApp
+                      </a>
+                    )}
+                  </article>
+                );
+              })}
+            </section>
+            <p className={styles.note}>
+              Precios en pesos chilenos.{online && " La suscripción se renueva automáticamente al terminar cada período."}
+            </p>
+          </div>
         </div>
-        <div className={styles.support}>
-          <h2>Te acompañamos los 7 días.</h2>
-          <p>Atención al cliente los 7 días de la semana,<br className={styles.desktopBreak} /> de 09:00 a 18:00, hora de Chile.</p>
-          <p>Respuestas en menos de 24 horas.</p>
-        </div>
-      </section>
-    </main>
-    <PublicFooter />
-  </div>;
+        <section className={styles.support} aria-labelledby="entrega">
+          <h2 id="entrega">Diseño y entrega de tu soporte.</h2>
+          <p>Elige uno de los diseños disponibles y consulta las opciones de entrega para tu comercio.</p>
+          <a className={styles.contact} href={getWhatsAppUrl("Hola, quiero consultar los tamaños del soporte TOCA y las opciones de entrega para mi comercio.")}>
+            Consultar tamaños y entrega por WhatsApp
+          </a>
+          <p className={styles.hours}>Atendemos todos los días de 09:00 a 18:00, hora de Chile. Respondemos en menos de 24 horas.</p>
+        </section>
+      </main>
+    </MarketingPage>
+  );
 }

@@ -15,7 +15,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     <div className="app-shell panel-shell">
       <a className="skip-link" href="#main-content">Saltar al contenido</a>
       <aside className="sidebar">
-        <Link className="wordmark wordmark-small" href="/panel">TOCA</Link>
+        <Link className="wordmark wordmark-small" href="/panel/actividad">TOCA</Link>
         <PanelNavigation isAdmin={isAdmin} />
         <DisclosureMenu className="account-menu" label="Abrir menú de cuenta" trigger={<><span className="avatar">{initials}</span><span className="account-name">{profile.name}</span><Icon name="chevron" /></>}>
           <Link href="/cuenta/clave">Mi cuenta</Link>

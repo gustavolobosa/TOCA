@@ -53,7 +53,7 @@ export async function createUser(_state: ActionState, formData: FormData): Promi
   } else if (profileError) return { error: "La cuenta se creó en Auth, pero su acceso quedó bloqueado. Revisa el perfil antes de intentar crearla de nuevo." };
   revalidatePath("/panel/usuarios");
   if (assignment) {
-    revalidatePath("/panel");
+    revalidatePath("/panel/actividad");
     return { success: `Cuenta creada con ${assignment.units} NFC pendientes de pago. Puedes configurar cada destino en el panel.` };
   }
   return { success: "Cuenta creada correctamente." };
@@ -66,6 +66,6 @@ export async function setUserActive(target: string, active: boolean, _state: Act
   if (typeof active !== "boolean" || id === user.id) return { error: "No puedes desactivar al administrador." };
   const { error } = await createSupabaseServiceClient().rpc("set_profile_active", { actor: user.id, target: id, active });
   if (error) return { error: "No pudimos cambiar el estado de la cuenta." };
-  revalidatePath("/panel/usuarios"); revalidatePath("/panel");
+  revalidatePath("/panel/usuarios"); revalidatePath("/panel/actividad");
   return { success: active ? "Cuenta reactivada. Sus NFC siguen pausados." : "Cuenta desactivada y NFC pausados." };
 }

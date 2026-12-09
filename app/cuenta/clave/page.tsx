@@ -27,10 +27,13 @@ export default async function PasswordPage({
             No pudimos abrir el panel. Vuelve a intentarlo.
           </p>
         ) : null}
-        <form action={skipPasswordChange} className="form-actions">
-          <button type="submit" className="button button-secondary">
-            Continuar con mi contraseña actual
+        <form action={skipPasswordChange} className="password-skip">
+          <button type="submit" className="text-button" aria-describedby="password-skip-help">
+            Omitir e ir al panel
           </button>
+          <p id="password-skip-help" className="muted">
+            Puedes cambiar tu contraseña desde Mi cuenta.
+          </p>
         </form>
       </>
     ) : null}

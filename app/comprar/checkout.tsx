@@ -173,7 +173,7 @@ export default function Checkout({ planId, resultPage = false, authenticated = t
         <small className={styles.reference}>Referencia: {status.reference}{status.paymentId && <><br />Pago: {status.paymentId}</>}</small>
       </div>}
       <div className={styles.actions}>
-        {status?.fulfilled && <Link className="button button-primary" href="/panel">Configurar mis NFC</Link>}
+        {status?.fulfilled && <Link className="button button-primary" href="/panel/actividad?vista=nfc">Configurar mis NFC</Link>}
         {authenticated && <Link className="button button-secondary" href="/cuenta/compras">Mis compras</Link>}
         {status?.subscriptionId && status.state !== "cancelled" && <button className="button button-secondary" disabled={busy} onClick={cancel}>{isTest ? "Cancelar suscripción de prueba" : "Cancelar renovación"}</button>}
         <Link href="/precios" className="button button-secondary">Volver a los planes</Link>

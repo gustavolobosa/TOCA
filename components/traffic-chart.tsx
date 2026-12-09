@@ -1,120 +1,138 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
-import type { CalendarDay, Journey } from "@/lib/traffic";
+import { useSearchParams } from "next/navigation";
+import { FloorPanel, type FloorData } from "@/app/panel/plano/floor-panel";
+import { Icon } from "./icon";
+import { useMemo, useRef, useState } from "react";
+import { inclusiveDays, sumDays, type DayBucket } from "@/lib/activity-distribution";
+import { ActivityRangePicker, type ActivityRange } from "./activity-range-picker";
+import { ActivityGraphs } from "./activity-graphs";
 import styles from "./traffic-chart.module.css";
 
-const count = new Intl.NumberFormat("es-CL");
+const count = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 });
+const compact = new Intl.NumberFormat("es-CL", { notation: "compact", maximumFractionDigits: 1 });
 const monthLabel = new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric", timeZone: "UTC" });
 const dayLabel = new Intl.DateTimeFormat("es-CL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const weekdays = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const dateOf = (date: string) => new Date(`${date}T12:00:00Z`);
-const quantity = (n: number, singular: string, plural: string) => `${count.format(n)} ${n === 1 ? singular : plural}`;
+const openings = (n: number) => `${count.format(n)} ${n === 1 ? "apertura" : "aperturas"}`;
 
-function MonthlyCalendar({ days, today, selection, select }: {
-  days: CalendarDay[]; today: string; selection: string; select: (date: string) => void;
-}) {
-  const latest = days.findLast(day => day.date <= today)!;
-  const day = days.find(item => item.date === selection) ?? latest;
-  const offset = (dateOf(days[0].date).getUTCDay() + 6) % 7;
-  const peak = Math.max(1, ...days.map(item => item.total));
-  const tagRows = day.tags.map(tag => <div className={styles.tagRow} key={tag.id}><span>{tag.name}</span><b>{count.format(tag.uses)}</b></div>);
-  return <div className={styles.board}>
-    <div>
-      <div className={styles.calendar} role="group" aria-label="Usos por día">
-        {weekdays.map(label => <span className={styles.weekday} key={label}>{label}</span>)}
-        {days.map((item, index) => {
-          const future = item.date > today;
-          const value = quantity(item.total, "uso", "usos");
-          return <button type="button" className={styles.day} key={item.date} disabled={future}
-            style={index === 0 ? { gridColumnStart: offset + 1 } : undefined}
-            data-level={Math.ceil(5 * item.total / peak)} aria-pressed={item.date === day.date}
-            aria-label={`${dayLabel.format(dateOf(item.date))}, ${future ? "día futuro" : value}`} onClick={() => select(item.date)}>
-            <span className={styles.date}>{index + 1}</span>{!future && <strong>{count.format(item.total)}</strong>}
-          </button>;
-        })}
-      </div>
-    </div>
-    <aside className={styles.detail} aria-live="polite">
-      <h3>{dayLabel.format(dateOf(day.date))}</h3>
-      <p className={styles.figure}>{quantity(day.total, "uso", "usos")}</p>
-      {tagRows.length > 0 ? <><span className={styles.caption}>Por etiqueta</span>{tagRows.slice(0, 4)}
-        {tagRows.length > 4 && <details key={day.date}><summary>Ver {tagRows.length - 4} más</summary>{tagRows.slice(4)}</details>}</> :
-        <p>Sin actividad registrada ese día.</p>}
-    </aside>
-  </div>;
-}
-
-function DestinationGraph({ data, selection, select }: { data: Journey; selection: string; select: (key: string) => void }) {
-  const destinations = data.destinations;
-  const active = destinations.find(item => item.key === selection) ?? destinations[0];
-  const sources = [
-    { field: "clicks" as const, name: "Página de opciones", total: data.options },
-    { field: "direct" as const, name: "Enlace directo", total: data.direct },
-  ].filter(source => source.total || destinations.some(item => item[source.field] > 0));
-  if (!sources.length) return <p className="traffic-zero">Sin actividad registrada en este mes.</p>;
-  // Cada nodo ocupa una fila de igual altura. Los extremos SVG comparten esos mismos centros.
-  return <div className={styles.board}>
-    <div>
-      <div className={styles.flowHead}><span>Tipo de apertura</span><span>Destino</span></div>
-      <div className={styles.flow}>
-        <div className={styles.sources}>{sources.map(source => <div className={styles.source} key={source.field}>
-          <span>{source.name}</span><strong>{count.format(source.total)}</strong><small>aperturas</small>
-        </div>)}</div>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className={styles.edges} aria-hidden="true">
-          {sources.flatMap((source, i) => destinations.map((item, j) => {
-            const volume = item[source.field];
-            if (!volume) return null;
-            const from = 100 * (i + 0.5) / sources.length;
-            const to = 100 * (j + 0.5) / destinations.length;
-            return <path key={`${i}-${j}`} d={`M0 ${from} C50 ${from} 50 ${to} 100 ${to}`}
-              stroke={active === item ? "var(--blue)" : "#b1c6ef"} strokeWidth={1.5 + Math.min(6, Math.sqrt(volume) * 0.6)}
-              fill="none" vectorEffect="non-scaling-stroke" />;
-          }))}
-        </svg>
-        <div className={styles.targets}>{destinations.map(item => <button type="button" key={item.key}
-          className={styles.target} aria-pressed={active === item} onClick={() => select(item.key)}>
-          <b>{item.label}</b><small>{[item.clicks && quantity(item.clicks, "clic", "clics"),
-            item.direct && quantity(item.direct, "apertura directa", "aperturas directas")].filter(Boolean).join(" · ")}</small>
-        </button>)}</div>
-      </div>
-    </div>
-    <aside className={styles.detail} aria-live="polite">{active ? <><h3>{active.label}</h3>
-      {active.clicks > 0 && <div className={styles.breakdown}><b>{count.format(active.clicks)}</b>Clics desde la página de opciones</div>}
-      {active.direct > 0 && <div className={styles.breakdown}><b>{count.format(active.direct)}</b>Aperturas desde un enlace directo</div>}
-    </> : <p>Sin clics registrados en los botones.</p>}</aside>
-  </div>;
+function TagList({ tags }: { tags: { id: number; name: string; uses: number }[] }) {
+  return <ul className={styles.tagList}>{tags.map(tag =>
+    <li key={tag.id}><span>{tag.name}</span><strong>{count.format(tag.uses)}</strong></li>
+  )}</ul>;
 }
 
 type Props = {
-  title: string; month: string; today: string; days: CalendarDay[]; total: number; active: number; linkCount: number;
-  error: boolean; initialShowJourney: boolean; journey: Journey | null;
-  previousHref: string | null; nextHref: string | null;
+  context: string; today: string;
+  records: Record<string, DayBucket>; names: Record<number, string>; firstDate: string | null; linkCount: number;
+  clicksError: boolean; error: boolean; floor: FloorData;
 };
 
-export function TrafficChart(props: Props) {
-  const { month, today, days, title, error, total, active, linkCount, journey } = props;
-  const [showJourney, setShowJourney] = useState(props.initialShowJourney);
-  const [selectedDate, selectDate] = useState("");
-  const [selectedDestination, selectDestination] = useState("");
-  return <section className={styles.panel} id="trafico" aria-labelledby="traffic-title">
-    <h1 id="traffic-title">{title}</h1>
-    {!error && <dl className={styles.metrics} aria-label={`Actividad de ${monthLabel.format(dateOf(`${month}-01`))}`}>
-      <div><dt>Usos del mes</dt><dd>{count.format(total)}</dd></div>
-      <div><dt>NFC con visitas</dt><dd>{count.format(active)} <small>de {count.format(linkCount)}</small></dd></div>
-    </dl>}
-    <div className={styles.tabs} role="group" aria-label="Vistas de actividad">
-      <button type="button" aria-pressed={!showJourney} onClick={() => setShowJourney(false)}>Ritmo del local</button>
-      <button type="button" aria-pressed={showJourney} onClick={() => setShowJourney(true)}>Recorrido del visitante</button>
-    </div>
-    <div className={styles.period}><h2>{monthLabel.format(dateOf(`${month}-01`))}</h2>
-      <nav aria-label="Cambiar mes">{[{ href: props.previousHref, label: "Mes anterior", icon: "‹" }, { href: props.nextHref, label: "Mes siguiente", icon: "›" }].map(item => item.href ?
-        <Link key={item.label} href={item.href} scroll={false} prefetch={false} aria-label={item.label}>{item.icon}</Link> :
-        <button key={item.label} type="button" disabled aria-label={item.label}>{item.icon}</button>)}</nav>
-    </div>
-    {error ? <p className="notice error" role="alert">No pudimos cargar las estadísticas del mes.</p> :
-      showJourney ? journey ? <DestinationGraph data={journey} selection={selectedDestination} select={selectDestination} /> : <p className="notice error" role="alert">No pudimos cargar el recorrido del visitante. Vuelve a cargar la página.</p> :
-      <MonthlyCalendar days={days} today={today} selection={selectedDate} select={selectDate} />}
+export function TrafficChart({ context, today, records, names, firstDate, linkCount, error, clicksError, floor }: Props) {
+  const currentMonth = today.slice(0, 7);
+  const month = useSearchParams().get("mes") ?? currentMonth;
+  const first = dateOf(month + "-01");
+  const length = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  const days = Array.from({ length }, (_, i) => {
+    const date = month + "-" + String(i + 1).padStart(2, "0");
+    return { date, total: records[date]?.total ?? 0 };
+  });
+  const total = days.reduce((n, day) => n + day.total, 0);
+  const active = new Set(days.flatMap(day => Object.keys(records[day.date]?.tags ?? {}))).size;
+  function showMonth(target: string) {
+    if (target === month) return;
+    const url = new URL(window.location.href);
+    if (target === currentMonth) url.searchParams.delete("mes");
+    else url.searchParams.set("mes", target);
+    window.history.pushState(null, "", url);
+  }
+  function changeMonth(offset: number) {
+    const next = dateOf(month + "-01");
+    next.setUTCMonth(next.getUTCMonth() + offset);
+    showMonth(next.toISOString().slice(0, 7));
+  }
+  const [range, setRange] = useState<ActivityRange | null>(null);
+  const [dates, setDates] = useState<string[]>([]);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const selectionSize = range ? inclusiveDays(range.start, range.end) : dates.length;
+  const exact = selectionSize === 1;
+  const divisor = selectionSize || (firstDate ? inclusiveDays(firstDate, today) : 1);
+  const sum = useMemo(() => {
+    const keys = range ? Object.keys(records).filter(date => date >= range.start && date <= range.end)
+      : dates.length ? dates : Object.keys(records);
+    return sumDays(records, keys);
+  }, [records, dates, range]);
+  const average = sum.total / divisor;
+  const tags = Object.entries(sum.tags).map(([id, n]) => ({ id: Number(id), name: names[Number(id)], uses: n / divisor }))
+    .sort((a,b) => b.uses - a.uses || a.name.localeCompare(b.name, "es"));
+  const selectedLabel = range ? dayLabel.formatRange(dateOf(range.start), dateOf(range.end))
+    : exact ? dayLabel.format(dateOf(dates[0])) : dates.length ? `Promedio de ${dates.length} días` : "Promedio histórico";
+  function toggle(day: string) {
+    setRange(null);
+    setDates(current => current.includes(day) ? current.filter(d => d !== day) : [...current, day]);
+  }
+  const peak = Math.max(1, ...days.map(day => day.total));
+  const offset = (dateOf(days[0].date).getUTCDay() + 6) % 7;
+  const period = monthLabel.format(dateOf(`${month}-01`));
+
+
+  return <section id="trafico" aria-labelledby="traffic-title">
+    <header className={styles.heading}>
+      <div><h1 id="traffic-title">Actividad</h1><p>{context}</p></div>
+
+    </header>
+    {error ? <p className="notice error" role="alert">No pudimos cargar las estadísticas del mes.</p> : <>
+      <dl className={styles.metrics} aria-label={`Actividad de ${period}`}>
+        <div><dt>Aperturas del mes</dt><dd>{count.format(total)}</dd></div>
+        <div><dt>NFC con actividad</dt><dd>{count.format(active)} <small>de {count.format(linkCount)}</small></dd></div>
+      </dl>
+      <div className={styles.report}>
+        <div className={styles.toolbar}>
+          <nav className={styles.period} aria-label="Cambiar mes">
+            <button type="button" aria-label="Mes anterior" disabled={month <= "1000-01"} onClick={() => changeMonth(-1)}><Icon name="chevron" /></button>
+            <strong aria-live="polite">{period}</strong>
+            <button type="button" aria-label="Mes siguiente" disabled={month >= currentMonth} onClick={() => changeMonth(1)}><Icon name="chevron" /></button>
+          </nav>
+          <ActivityRangePicker month={month} today={today} value={range} onApply={next => {
+            setDates([]); setRange(next); showMonth(next.end.slice(0, 7));
+          }}/>
+          <button className={styles.clearSelection} type="button" disabled={!selectionSize} onClick={() => {setDates([]); setRange(null);}}>
+            <span aria-hidden="true">×</span> Limpiar selección
+          </button>
+        </div>
+        <div className={styles.legend}>Menos <span aria-hidden="true">{[1, 2, 3, 4, 5].map(level => <i key={level} data-level={level} />)}</span> Más aperturas</div>
+        <div className={styles.calendar} role="group" aria-label={`Aperturas por día en ${period}`}>
+          {weekdays.map(label => <span className={styles.weekday} key={label}>{label}</span>)}
+          {days.map((item, i) => {
+            const future = item.date > today;
+            return <button type="button" className={styles.day} key={item.date} disabled={future}
+              style={i === 0 ? { gridColumnStart: offset + 1 } : undefined}
+              data-level={Math.ceil(5 * item.total / peak)} aria-pressed={range ? item.date >= range.start && item.date <= range.end : dates.includes(item.date)}
+              aria-label={`${dayLabel.format(dateOf(item.date))}, ${future ? "día futuro" : openings(item.total)}`}
+              onClick={() => toggle(item.date)}>
+              <span>{i + 1}</span>{!future && <b>{item.total < 1000 ? count.format(item.total) : compact.format(item.total)}</b>}
+            </button>;
+          })}
+        </div>
+        <aside className={styles.detail} aria-label="Detalle de la selección">
+          <div className={styles.daySummary} aria-live="polite" aria-atomic="true">
+            <h3>{selectedLabel}</h3><p><strong>{count.format(average)}</strong> {average === 1 ? "apertura" : "aperturas"}{!exact && " por día"}</p>
+          </div>
+          <button type="button" className={styles.breakdownButton} disabled={!tags.length} aria-haspopup="dialog"
+            onClick={() => dialog.current?.showModal()}>{tags.length ? "Ver por NFC" : "Sin actividad"}</button>
+          <div className={styles.desktopTags}>{tags.length ? <>
+            <TagList tags={tags.slice(0, 4)} />
+            {tags.length > 4 && <details key={range ? range.start + range.end : dates.join(",")}><summary>Ver {tags.length - 4} más</summary><TagList tags={tags.slice(4)} /></details>}
+          </> : <p>Sin aperturas registradas.</p>}</div>
+        </aside>
+      </div>
+      <dialog className={styles.dialog} ref={dialog} aria-labelledby="daily-breakdown-title">
+        <header><h2 id="daily-breakdown-title">{selectedLabel}</h2><form method="dialog"><button>Cerrar</button></form></header>
+        <p>{openings(average)}{!exact && " por día"} por NFC</p><TagList tags={tags} />
+      </dialog>
+      <ActivityGraphs clicksError={clicksError} sum={sum} divisor={divisor} exact={exact}/>
+    </>}
+    <FloorPanel key={floor.owner} {...floor} usage={error ? null : sum.tags} period={selectedLabel}/>
   </section>;
 }
