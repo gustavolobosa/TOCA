@@ -14,7 +14,7 @@ export default async function NewLinkPage({ searchParams }: NewLinkPageProps) {
 
   return (
     <main className="form-page" id="main-content">
-      <Link className="back-link" href="/panel">Volver al panel</Link>
+      <Link className="back-link" href="/panel/actividad">Volver a actividad</Link>
       <div className="form-heading">
         <h1>Agregar NFC</h1>
         <p className="muted">Podrás cambiar el destino después sin reprogramar el NFC.</p>
@@ -34,7 +34,7 @@ export default async function NewLinkPage({ searchParams }: NewLinkPageProps) {
           </label>
           <DestinationFields />
           <div className="form-actions">
-            <Link className="button button-secondary" href="/panel">Cancelar</Link>
+            <Link className="button button-secondary" href="/panel/actividad">Cancelar</Link>
             <SubmitButton pendingLabel="Creando…">Crear enlace</SubmitButton>
           </div>
         </form>

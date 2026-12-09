@@ -28,7 +28,7 @@ export default async function EditLinkPage({ params, searchParams }: EditLinkPag
 
   return (
     <main className="form-page" id="main-content">
-      <Link className="back-link" href="/panel">Volver al panel</Link>
+      <Link className="back-link" href="/panel/actividad">Volver a actividad</Link>
       <div className="form-heading">
         <h1>{link.name}</h1>
         <p className="muted">La URL grabada en la etiqueta no cambia; solo cambia el destino final.</p>
@@ -47,7 +47,7 @@ export default async function EditLinkPage({ params, searchParams }: EditLinkPag
           </> : <DestinationFields type={link.requires_configuration ? "instagram" : link.destination_type} url={link.requires_configuration ? "" : link.destination_url} buttons={link.option_buttons} />}
           {link.billing_expires_at && <p className="muted">Este NFC también requiere un período pagado vigente. Puedes revisarlo en <Link href="/cuenta/compras">Mis compras</Link>.</p>}
           <div className="form-actions">
-            <Link className="button button-secondary" href="/panel">Cancelar</Link>
+            <Link className="button button-secondary" href="/panel/actividad">Cancelar</Link>
             <SubmitButton pendingLabel="Guardando…">Guardar cambios</SubmitButton>
           </div>
         </form>

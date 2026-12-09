@@ -44,7 +44,8 @@ export async function createNfcLink(formData: FormData) {
   }
 
   revalidatePath("/panel");
-  redirect("/panel?created=1");
+  revalidatePath("/panel/actividad");
+  redirect("/panel/actividad?created=1");
 }
 
 export async function updateNfcLink(id: number, formData: FormData) {
@@ -66,8 +67,9 @@ export async function updateNfcLink(id: number, formData: FormData) {
   }
 
   revalidatePath("/panel");
+  revalidatePath("/panel/actividad");
   revalidatePath(`/panel/${id}`);
-  redirect("/panel?updated=1");
+  redirect("/panel/actividad?updated=1");
 }
 
 export async function setNfcLinkActive(id: number, nextActive: boolean) {
@@ -84,6 +86,7 @@ export async function setNfcLinkActive(id: number, nextActive: boolean) {
   }
 
   revalidatePath("/panel");
+  revalidatePath("/panel/actividad");
   return {};
 }
 
