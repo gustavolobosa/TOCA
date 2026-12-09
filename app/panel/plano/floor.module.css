@@ -1,0 +1,34 @@
+.panel { container-type: inline-size; }
+.head,.detail header { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.head { flex-wrap:wrap; margin-bottom:16px; }
+.head p { color:var(--muted); margin:4px 0 0; }
+.client { display:block; max-width:360px; margin:0 0 16px; }
+.workspace { display:flex; align-items:stretch; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.viewport { flex:1; min-width:0; height:clamp(320px,53vh,620px); overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; cursor:grab; }
+.plane { position:relative; min-width:100%; min-height:100%; background:white; isolation:isolate; }
+.tag { --group-color:var(--muted); box-sizing:border-box; width:144px; height:60px; border:1px solid color-mix(in srgb,var(--group-color) 44%,white); border-left:4px solid var(--group-color); background:color-mix(in srgb,var(--group-color) 7%,white); border-radius:6px; color:var(--ink); display:grid; grid-template-columns:18px minmax(0,1fr); align-content:center; align-items:center; gap:0 7px; padding:4px 8px; text-align:left; user-select:none; }
+.tag svg { color:var(--group-color); }
+.tag b,.tag small,.state { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tag b { font-size:14px; line-height:1.2; }
+.tag small,.state { font-size:11px; line-height:1.3; color:var(--muted); }
+.state { grid-column:2; }
+.tag[aria-pressed=true] { outline:2px solid var(--blue); outline-offset:1px; z-index:1; }
+.tag { cursor:grab; touch-action:none; }
+.tag.dragging { position:fixed !important; left:var(--drag-x) !important; top:var(--drag-y) !important; z-index:50; cursor:grabbing; }
+.detail { width:clamp(210px,27%,320px); flex:none; max-height:clamp(320px,53vh,620px); overflow:auto; overflow-wrap:anywhere; padding:16px; background:var(--surface); border-left:1px solid var(--line); }
+.detail h2 { font-size:18px; }
+.detail dl { margin:12px 0; }
+.detail dt,.legend,.tray small { color:var(--muted); font-size:12px; }
+.detail dd { margin:0 0 9px; }
+.detail dd > div + div { margin-top:5px; }
+.legend,.chips { display:flex; flex-wrap:wrap; gap:8px 14px; }
+.legend { list-style:none; margin:8px 0; padding:0; }
+.legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; }
+.tray { padding:12px; border:1px solid var(--line); border-radius:6px; background:var(--surface); }
+.tray h2 { margin-bottom:8px; font-size:15px; }
+.chips { gap:7px; max-height:190px; overflow:auto; padding:3px; }
+@container(max-width:600px) {
+  .workspace { flex-direction:column; }
+  .viewport { flex:auto; height:295px; }
+  .detail { width:auto; max-height:190px; border-left:0; border-top:1px solid var(--line); padding:10px 14px; }
+}
