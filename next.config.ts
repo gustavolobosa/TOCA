@@ -2,6 +2,12 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  async redirects() {
+    return [
+      { source: "/panel/grupos", destination: "/panel/totems", permanent: true },
+      { source: "/panel/grupos/:item", destination: "/panel/totems/grupos/:item", permanent: true },
+    ];
+  },
   headers() {
     return [{
       source: "/:path*",

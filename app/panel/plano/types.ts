@@ -9,3 +9,10 @@ export type FloorTag = {
   needsConfiguration: boolean;
 };
 export const maxCoordinate = 100000;
+
+export const gridSize = 20;
+export const maxShapes = 200;
+export const shapeKinds = ["rectangle", "circle", "line", "text"] as const;
+export type ShapeKind = typeof shapeKinds[number];
+export type FloorShape = Point & { id: string; kind: ShapeKind; width: number; height: number; text: string; rotation?: number };
+export type FloorDrawing = { revision: number; shapes: FloorShape[] };

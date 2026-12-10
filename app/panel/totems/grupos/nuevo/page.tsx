@@ -14,10 +14,10 @@ export default async function NewGroupPage({ searchParams }: { searchParams: Pro
   const selected = profiles.find(p => p.id === owner);
   if (owner && !selected) notFound();
   return <main className="form-page" id="main-content">
-    <Link className="back-link" href="/panel/grupos">Volver a grupos</Link>
+    <Link className="back-link" href="/panel/totems">Volver a Tótems</Link>
     <div className="form-heading"><h1>Crear grupo de NFC</h1>{selected && <p>{selected.name}</p>}</div>
     {selected ? <GroupForm id={randomUUID()} owner={selected.id} tags={await getOwnerTags(selected.id)} /> :
-      <form className="editor-card form-stack" action="/panel/grupos/nuevo"><label>Cliente<select name="cliente" required defaultValue="">
+      <form className="editor-card form-stack" action="/panel/totems/grupos/nuevo"><label>Cliente<select name="cliente" required defaultValue="">
         <option disabled value="">Elige un cliente</option>{profiles.map(p => <option value={p.id} key={p.id}>{p.name} · {p.email}</option>)}
       </select></label><button className="button button-primary" type="submit">Continuar</button></form>}
   </main>;

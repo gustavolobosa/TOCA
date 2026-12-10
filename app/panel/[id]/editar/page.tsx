@@ -28,7 +28,7 @@ export default async function EditLinkPage({ params, searchParams }: EditLinkPag
 
   return (
     <main className="form-page" id="main-content">
-      <Link className="back-link" href="/panel/actividad">Volver a actividad</Link>
+      <Link className="back-link" href="/panel/totems">Volver a Tótems</Link>
       <div className="form-heading">
         <h1>{link.name}</h1>
         <p className="muted">La URL grabada en la etiqueta no cambia; solo cambia el destino final.</p>
@@ -43,11 +43,11 @@ export default async function EditLinkPage({ params, searchParams }: EditLinkPag
           {link.requires_configuration && <p className="notice">Este NFC tiene una configuración pendiente. Guarda el primer destino para activarlo si el pago está vigente.</p>}
           {group ? <>
             <input type="hidden" name="group_id" value={group.id} />
-            <p>Destino administrado por <Link href={`/panel/grupos/${group.id}`}>{group.name}</Link>.</p>
+            <p>Destino administrado por <Link href={`/panel/totems/grupos/${group.id}`}>{group.name}</Link>.</p>
           </> : <DestinationFields type={link.requires_configuration ? "instagram" : link.destination_type} url={link.requires_configuration ? "" : link.destination_url} buttons={link.option_buttons} />}
           {link.billing_expires_at && <p className="muted">Este NFC también requiere un período pagado vigente. Puedes revisarlo en <Link href="/cuenta/compras">Mis compras</Link>.</p>}
           <div className="form-actions">
-            <Link className="button button-secondary" href="/panel/actividad">Cancelar</Link>
+            <Link className="button button-secondary" href="/panel/totems">Cancelar</Link>
             <SubmitButton pendingLabel="Guardando…">Guardar cambios</SubmitButton>
           </div>
         </form>

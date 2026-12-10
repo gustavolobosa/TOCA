@@ -1,5 +1,10 @@
-export function Icon({ name, className = "" }: { name: "chart" | "users" | "chevron" | "more" | "copy" | "info" | "card" | "nfc" | "tag" | "eye" | "eye-off"; className?: string }) {
+export function Icon({ name, className = "" }: { name: "chart" | "users" | "chevron" | "more" | "copy" | "info" | "card" | "nfc" | "tag" | "eye" | "eye-off" | "folder" | "edit" | "search" | "filter" | "plus"; className?: string }) {
   return <svg className={`icon ${className}`} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {name === "folder" && <path d="M3 7V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>}
+    {name === "edit" && <path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15Z"/>}
+    {name === "search" && <><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></>}
+    {name === "filter" && <path d="M3 7h18M6 12h12m-9 5h6"/>}
+    {name === "plus" && <path d="M12 5v14M5 12h14"/>}
     {name === "chart" && <><path d="M5 20V11M12 20V4M19 20V8" /></>}
     {name === "users" && <><circle cx="12" cy="7" r="4" /><path d="M4 21v-2a8 8 0 0 1 16 0v2" /></>}
     {name === "chevron" && <path d="m9 5 7 7-7 7" />}

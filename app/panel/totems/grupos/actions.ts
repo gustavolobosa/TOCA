@@ -35,5 +35,5 @@ export async function saveGroup(id: string, owner: string, revision: number, dis
     }
   } catch (error) { return { error: error instanceof Error ? error.message : "No pudimos guardar el grupo." }; }
   revalidatePath("/panel", "layout");
-  redirect(dissolve ? "/panel/grupos" : `/panel/grupos/${id}?guardado=1`);
+  redirect(dissolve ? "/panel/totems" : `/panel/totems/grupos/${id}?guardado=1`);
 }
