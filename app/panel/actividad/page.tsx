@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getFloorTags } from "../plano/data";
+import { getFloorDrawings, getFloorTags } from "../plano/data";
 import { TrafficChart } from "@/components/traffic-chart";
 import styles from "@/components/traffic-chart.module.css";
 import { NfcRow } from "@/components/nfc-row";
@@ -25,15 +25,24 @@ export default async function ActivityPage({ searchParams }: {
   const month = query.mes ?? currentMonth;
   if (typeof month !== "string" || !/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month) || month > currentMonth) notFound();
   const managing = query.vista === "nfc" || page > 0;
-  const ownerId = isAdmin ? (query.cliente ?? "") : profile.id;
-  if (!isAdmin && query.cliente && query.cliente !== ownerId) notFound();
-  const [data, owners, floorTags] = await Promise.all([
+  if (!isAdmin && query.cliente && query.cliente !== profile.id) notFound();
+  const [data, owners, floorTags, drawings] = await Promise.all([
     getTraffic(month, today, !managing),
     isAdmin ? getProfiles() : Promise.resolve([]),
-    !managing && ownerId ? getFloorTags(ownerId).catch(() => null) : Promise.resolve([]),
+    !managing ? getFloorTags().catch(() => null) : Promise.resolve([]),
+    !managing ? getFloorDrawings().catch(() => null) : Promise.resolve(null),
   ]);
-  const owner = isAdmin ? owners.find(item => item.id === ownerId) : profile;
-  if (ownerId && !owner) notFound();
+  const profiles = isAdmin ? owners : [profile];
+  if (query.cliente && !profiles.some(owner => owner.id === query.cliente)) notFound();
+  const counts = new Map<string, number>();
+  for (const row of data.rows) counts.set(row.owner_id, (counts.get(row.owner_id) ?? 0) + 1);
+  const floorGroups = Object.groupBy(floorTags ?? [], tag => tag.owner);
+  const clients = profiles.filter(owner => !isAdmin || !owner.is_admin || counts.has(owner.id) || owner.id === query.cliente)
+    .map(owner => ({
+      id: owner.id, name: owner.name, linkCount: counts.get(owner.id) ?? 0,
+      records: data.recordsByOwner[owner.id] ?? {}, tags: floorGroups[owner.id] ?? [],
+      drawing: drawings && (drawings[owner.id] ?? { revision: 0, shapes: [] }),
+    }));
   const href = (targetMonth: string, targetPage = 0, list = false) => {
     const params = new URLSearchParams();
     if (targetMonth !== currentMonth) params.set("mes", targetMonth);
@@ -46,10 +55,9 @@ export default async function ActivityPage({ searchParams }: {
   const pageUrl = (value: number) => href(month, value, true);
   return <main className={`panel-main ${styles.activity}`} id="main-content">
     <VisitsRealtime />
-    {!managing && <TrafficChart context={isAdmin ? "Todos los comercios" : profile.name} today={today}
-      floor={{ owner: ownerId, name: owner?.name ?? "", clients: owners.map(({id,name}) => ({id,name})), isAdmin, tags: floorTags ?? [], loadError: floorTags === null, siteUrl }}
-      names={data.names} records={data.records} firstDate={data.firstDate}
-      linkCount={data.rows.length} error={data.error} clicksError={data.clicksError} />}
+    {!managing && <TrafficChart isAdmin={isAdmin} clients={clients} initialOwner={query.cliente ?? null}
+      context={profile.name} today={today} siteUrl={siteUrl} floorError={floorTags === null}
+      names={data.names} error={data.error} clicksError={data.clicksError} />}
       {query.created && <p className="notice success" role="status">Enlace creado. Ya puedes copiarlo a NFC Tools.</p>}
       {query.updated && <p className="notice success" role="status">Cambios guardados.</p>}
       {query.error && <p className="notice error" role="alert">{query.error}</p>}

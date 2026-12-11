@@ -8,7 +8,7 @@ export default async function EditGroupPage({ params, searchParams }: { params: 
   const group = await getGroup((await params).id);
   const tags = await getOwnerTags(group.owner_id);
   return <main className="form-page" id="main-content">
-    <Link className="back-link" href="/panel/grupos">Volver a grupos</Link>
+    <Link className="back-link" href="/panel/totems">Volver a Tótems</Link>
     <div className="form-heading"><h1>{group.name}</h1><p>El destino y los botones se editan aquí para todas las etiquetas del grupo.</p></div>
     {(await searchParams).guardado && <p className="notice success" role="status">Grupo guardado.</p>}
     <GroupUsage tags={tags.filter(tag => tag.group_id === group.id)} />

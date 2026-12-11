@@ -33,7 +33,7 @@ export default async function NfcHistoryPage({ params, searchParams }: {
   const historyUrl = (v: number, h: number) => `/panel/${id}?visits_page=${v}&history_page=${h}`;
   return <main className="panel-main" id="main-content">
     <VisitsRealtime key={id} nfcId={id} />
-    <Link className="back-link" href="/panel/actividad">Volver a actividad</Link>
+    <Link className="back-link" href="/panel/totems">Volver a Tótems</Link>
     <section className="panel-heading"><div><h1>{link.name}</h1><p className="muted">{visits.count ?? 0} visitas registradas. Consulta los destinos y las visitas de este NFC.</p></div>
       <Link className="button button-primary" href={`/panel/${id}/editar`}>Editar destino</Link></section>
     <section className="history-section"><h2>Clics por botón</h2><p className="muted">Últimos 30 días de este NFC.</p>

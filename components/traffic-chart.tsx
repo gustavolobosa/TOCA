@@ -1,10 +1,12 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { FloorPanel, type FloorData } from "@/app/panel/plano/floor-panel";
+import { FloorPanel } from "@/app/panel/plano/floor-panel";
+import type { FloorDrawing, FloorTag } from "@/app/panel/plano/types";
+import { ActivityClientFilter } from "./activity-client-filter";
 import { Icon } from "./icon";
 import { useMemo, useRef, useState } from "react";
-import { inclusiveDays, sumDays, type DayBucket } from "@/lib/activity-distribution";
+import { addDay, emptyBucket, inclusiveDays, sumDays, type DayBucket } from "@/lib/activity-distribution";
 import { ActivityRangePicker, type ActivityRange } from "./activity-range-picker";
 import { ActivityGraphs } from "./activity-graphs";
 import styles from "./traffic-chart.module.css";
@@ -23,13 +25,28 @@ function TagList({ tags }: { tags: { id: number; name: string; uses: number }[] 
   )}</ul>;
 }
 
+type ActivityClient = { id: string; name: string; linkCount: number; records: Record<string, DayBucket>; tags: FloorTag[]; drawing: FloorDrawing | null };
 type Props = {
-  context: string; today: string;
-  records: Record<string, DayBucket>; names: Record<number, string>; firstDate: string | null; linkCount: number;
-  clicksError: boolean; error: boolean; floor: FloorData;
+  context: string; today: string; siteUrl: string; names: Record<number, string>;
+  clients: ActivityClient[]; isAdmin: boolean; initialOwner: string | null;
+  clicksError: boolean; error: boolean; floorError: boolean;
 };
 
-export function TrafficChart({ context, today, records, names, firstDate, linkCount, error, clicksError, floor }: Props) {
+export function TrafficChart({ context, today, siteUrl, names, clients, isAdmin, initialOwner, error, clicksError, floorError }: Props) {
+  const [selected, setSelected] = useState<Set<string> | null>(() => initialOwner ? new Set([initialOwner]) : null);
+  const visible = useMemo(() => !selected ? clients : clients.filter(c => selected.has(c.id)), [clients, selected]);
+  const records = useMemo(() => {
+    if (visible.length === 1) return visible[0].records;
+    const combined: Record<string, DayBucket> = {};
+    for (const client of visible) {
+      for (const [date, bucket] of Object.entries(client.records)) addDay(combined[date] ??= emptyBucket(), bucket);
+    }
+    return combined;
+  }, [visible]);
+  const firstDate = useMemo(() => Object.keys(records).filter(day => records[day].total > 0).sort()[0], [records]);
+  const linkCount = visible.reduce((n, client) => n + client.linkCount, 0);
+  const noClients = isAdmin && !visible.length;
+  const floors = visible.filter(client => visible.length === 1 || client.linkCount || client.tags.length || client.drawing?.shapes.length);
   const currentMonth = today.slice(0, 7);
   const month = useSearchParams().get("mes") ?? currentMonth;
   const first = dateOf(month + "-01");
@@ -79,10 +96,12 @@ export function TrafficChart({ context, today, records, names, firstDate, linkCo
 
   return <section id="trafico" aria-labelledby="traffic-title">
     <header className={styles.heading}>
-      <div><h1 id="traffic-title">Actividad</h1><p>{context}</p></div>
+      <div><h1 id="traffic-title">Actividad</h1>{!isAdmin && <p>{context}</p>}</div>
+      {isAdmin && <ActivityClientFilter clients={clients} selected={selected} onChange={setSelected}/>}
 
     </header>
-    {error ? <p className="notice error" role="alert">No pudimos cargar las estadísticas del mes.</p> : <>
+    {noClients ? <p className="empty-state">{clients.length ? "Selecciona uno o más clientes para ver su actividad." : "Todavía no hay clientes."}</p> :
+      error ? <p className="notice error" role="alert">No pudimos cargar las estadísticas del mes.</p> : <>
       <dl className={styles.metrics} aria-label={`Actividad de ${period}`}>
         <div><dt>Aperturas del mes</dt><dd>{count.format(total)}</dd></div>
         <div><dt>NFC con actividad</dt><dd>{count.format(active)} <small>de {count.format(linkCount)}</small></dd></div>
@@ -133,6 +152,10 @@ export function TrafficChart({ context, today, records, names, firstDate, linkCo
       </dialog>
       <ActivityGraphs clicksError={clicksError} sum={sum} divisor={divisor} exact={exact}/>
     </>}
-    <FloorPanel key={floor.owner} {...floor} usage={error ? null : sum.tags} period={selectedLabel}/>
+    {!noClients && <div id="plano">
+      {floors.map(client => <FloorPanel key={client.id} owner={client.id} name={client.name} siteUrl={siteUrl}
+        tags={client.tags} drawing={client.drawing} loadError={floorError} usage={error ? null : sum.tags} period={selectedLabel}/>)}
+      {!floors.length && <p className="empty-state">{floorError ? "No pudimos cargar los planos." : "Los clientes seleccionados todavía no tienen NFC."}</p>}
+    </div>}
   </section>;
 }

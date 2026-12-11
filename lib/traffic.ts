@@ -20,7 +20,8 @@ function firstDestination(event: RedirectEvent) {
 export async function getTraffic(month: string, today: string, withOptionClicks = true) {
   const { supabase, isAdmin, user } = await requirePanelAccount();
   const cutoff = new Date().toISOString();
-  const records: Record<string, DayBucket> = {};
+  const recordsByOwner: Record<string, Record<string, DayBucket>> = {};
+  const ownerByTag = new Map<number, string>();
   const links: NfcLinkSummary[] = [];
   const monthly = new Map<number, number>();
   let firstDate: string | null = null;
@@ -35,20 +36,22 @@ export async function getTraffic(month: string, today: string, withOptionClicks 
       if (result.data.length < 500) break;
       afterLink = result.data[result.data.length - 1].id;
     }
-    const visible = new Set(links.map(link => link.id));
+    for (const link of links) ownerByTag.set(link.id, link.owner_id);
     let afterEvent = 0;
-    while (visible.size) {
+    while (ownerByTag.size) {
       const result = await supabase.from("redirect_events")
         .select("id,nfc_link_id,created_at,destination_type,destination_url")
         .lte("created_at", cutoff).gt("id", afterEvent).order("id").limit(500);
       if (result.error || !result.data) throw new Error("Error al leer las aperturas");
       for (const event of result.data as RedirectEvent[]) {
-        if (!visible.has(event.nfc_link_id)) continue;
+        const owner = ownerByTag.get(event.nfc_link_id);
+        if (!owner) continue;
         const parts = chileTime.formatToParts(new Date(event.created_at));
         const date = parts.filter(p => p.type === "year" || p.type === "month" || p.type === "day").map(p => p.value).join("-");
         const hour = Number(parts.find(p => p.type === "hour")!.value);
         if (date > today) continue;
         if (!firstDate || date < firstDate) firstDate = date;
+        const records = recordsByOwner[owner] ??= {};
         const day = records[date] ??= emptyBucket();
         // La clave con prefijo también admite dominios que coinciden con nombres de propiedades.
         const destination = "dest:" + firstDestination(event);
@@ -66,7 +69,6 @@ export async function getTraffic(month: string, today: string, withOptionClicks 
   if (withOptionClicks && !error && firstDate) {
     try {
       const service = createSupabaseServiceClient();
-      const visible = new Set(links.map(link => link.id));
       let cursor = 0;
       while (true) {
         // La tabla de clics solo admite lecturas de servidor. Restringir también el dueño en la consulta.
@@ -78,9 +80,11 @@ export async function getTraffic(month: string, today: string, withOptionClicks 
         const { data, error: readError } = await query;
         if (readError || !data) throw new Error("Error al leer los clics");
         for (const click of data) {
-          if (!visible.has(click.nfc_link_id)) continue;
+          const owner = ownerByTag.get(click.nfc_link_id);
+          if (!owner) continue;
           const date = chileTime.format(new Date(click.created_at)).slice(0, 10);
           if (date > today) continue;
+          const records = recordsByOwner[owner] ??= {};
           const day = records[date] ??= emptyBucket();
           const key = JSON.stringify([click.title, destinationLabel(click.destination_type)]);
           day.buttonClicks[key] = (day.buttonClicks[key] ?? 0) + 1;
@@ -96,5 +100,5 @@ export async function getTraffic(month: string, today: string, withOptionClicks 
   const counts = new Map<string, number>();
   for (const link of rows) counts.set(link.name, (counts.get(link.name) ?? 0) + 1);
   for (const link of rows) names[link.id] = counts.get(link.name)! > 1 ? `${link.name} · ${link.slug.slice(-4)}` : link.name;
-  return { rows, names, records, firstDate, error, clicksError };
+  return { rows, names, recordsByOwner, error, clicksError };
 }

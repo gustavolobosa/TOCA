@@ -89,7 +89,7 @@ export function NfcRow({ link, owner, tocaUrl }: { link: NfcLinkSummary & { visi
         <button type="button" aria-pressed={tab === "history"} onClick={showHistory}>Historial</button>
       </div>
       {tab === "history" ? <InlineHistory id={link.id} /> : <>
-        <div className="destination-detail"><div><span className="detail-label">Destino actual</span><p>{link.requires_configuration ? "Pendiente de configuración" : link.destination_type === "options" ? destinationLabel("options") : link.destination_url}</p></div><Link className="button button-secondary" href={link.group_id ? `/panel/grupos/${link.group_id}` : `/panel/${link.id}/editar`}>{link.group_id ? "Editar destino del grupo" : "Editar destino"}</Link></div>
+        <div className="destination-detail"><div><span className="detail-label">Destino actual</span><p>{link.requires_configuration ? "Pendiente de configuración" : link.destination_type === "options" ? destinationLabel("options") : link.destination_url}</p></div><Link className="button button-secondary" href={link.group_id ? `/panel/totems/grupos/${link.group_id}` : `/panel/${link.id}/editar`}>{link.group_id ? "Editar destino del grupo" : "Editar destino"}</Link></div>
         <div className="stable-link"><span className="detail-label">Enlace NFC</span><p>{tocaUrl}</p></div>
         <p className="detail-total">{Number(link.total_taps)} visitas históricas en total.</p>
       </>}
