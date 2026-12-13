@@ -1,12 +1,19 @@
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { authReturnPath } from "@/lib/auth-return";
 import { checkoutEnabled } from "@/lib/checkout/config";
 
+import { pacifico } from "@/components/brand";
 import { SubmitButton } from "@/components/submit-button";
 import { getAccount } from "@/lib/auth";
+import wordmark from "@/public/images/toca.svg";
 
 import { signIn } from "./actions";
+import { LoginPassword } from "./login-password";
+import styles from "./page.module.css";
+
+export const metadata = { title: "Inicia sesión | TOCA" };
 
 type LoginPageProps = {
   searchParams: Promise<{ error?: string; password_changed?: string; next?: string }>;
@@ -23,26 +30,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   }
 
   return (
-    <main className="login-shell">
-      <section className="login-story" aria-label="Cómo funciona TOCA">
-        <div className="wordmark">TOCA<span className="brand-dot">.</span></div>
-        <div className="signal-demo" aria-hidden="true">
-          <span className="phone-shape"><i /></span>
-          <span className="signal-line signal-one" />
-          <span className="signal-line signal-two" />
-          <span className="signal-line signal-three" />
-          <span className="destination-pill">tu destino</span>
-        </div>
-        <div>
-          <h1>Un toque.<br />Un enlace que puedes cambiar.</h1>
-          <p>Administra destinos y mide cada visita sin volver a programar el NFC.</p>
-        </div>
-      </section>
-
-      <section className="login-panel">
-        <div className="login-card">
-          <h2>Entra a TOCA</h2>
-          <p className="muted">Ingresa con el correo y la contraseña de tu cuenta de TOCA.</p>
+    <main className={`${pacifico} ${styles.login}`}>
+      <section className={styles.panel}>
+        <div className={styles.content}>
+          <Link className={styles.logo} href="/" aria-label="TOCA, volver al inicio">
+            <Image src={wordmark} alt="TOCA" />
+          </Link>
+          <h1>Inicia sesión</h1>
+          <p className={styles.intro}>Accede al panel de tu negocio.</p>
           {password_changed && <p className="notice success" role="status">Contraseña actualizada. Entra con tu nueva contraseña.</p>}
 
           {error ? <div className="form-error" role="alert">{error}</div> : null}
@@ -55,19 +50,35 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
                 autoComplete="email"
                 maxLength={254}
                 name="email"
+                placeholder="nombre@empresa.cl"
                 required
                 type="email"
               />
             </label>
-            <label>
-              Contraseña
-              <input autoComplete="current-password" maxLength={1024} name="password" required type="password" />
-            </label>
-            <SubmitButton pendingLabel="Entrando…">Entrar</SubmitButton>
+            <LoginPassword />
+            <SubmitButton pendingLabel="Entrando…">
+              Entrar
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 12h17m-7-7 7 7-7 7" />
+              </svg>
+            </SubmitButton>
           </form>
-          {checkoutEnabled() && <p><Link href={`/registro?next=${encodeURIComponent(next)}`}>Crear cuenta o confirmar mi correo</Link></p>}
+          {checkoutEnabled() && <Link className={styles.register} href={`/registro?next=${encodeURIComponent(next)}`}>Crear cuenta o confirmar mi correo</Link>}
         </div>
       </section>
+      <figure className={styles.photo}>
+        <Image
+          src="/images/stand-en-uso.webp"
+          alt="Un cliente acerca su celular al stand NFC de Café Nube."
+          fill
+          sizes="(max-width: 760px) 100vw, (max-aspect-ratio: 4/5) 640px, max(50vw, 100vh)"
+        />
+        <figcaption>Cada toque <span>cuenta.
+          <svg viewBox="0 0 280 27" aria-hidden="true">
+            <path d="M3 19C64 2 193-5 274 12c8 2 5 8-1 7C192 9 85 10 5 25c-5 1-7-4-2-6Z" />
+          </svg>
+        </span></figcaption>
+      </figure>
     </main>
   );
 }
