@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { formatDay } from "@/lib/format";
 import { Icon } from "./icon";
 import styles from "./activity-range-picker.module.css";
 
@@ -51,7 +52,7 @@ export function ActivityRangePicker({month, today, firstMonth = "1000-01", value
           const iso = m + "-" + String(i+1).padStart(2,"0");
           const endpoint = iso === start || iso === end;
           return <button key={iso} type="button" style={i === 0 ? {gridColumnStart: offset + 1} : undefined}
-            disabled={iso > today} aria-label={dateFormat.format(dateOf(iso))} aria-pressed={!!start && (endpoint || (iso > start && iso < end))}
+            disabled={iso > today} aria-label={formatDay(iso, true)} aria-pressed={!!start && (endpoint || (iso > start && iso < end))}
             data-edge={endpoint} data-between={!!start && iso > start && iso <= last}
             onPointerEnter={e => { if (e.pointerType === "mouse" && field === "end") setHover(iso); }}
             onClick={() => pick(iso)}>{i+1}</button>;
