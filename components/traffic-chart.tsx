@@ -8,16 +8,14 @@ import { Icon } from "./icon";
 import { useMemo, useRef, useState } from "react";
 import { addDay, emptyBucket, inclusiveDays, sumDays, type DayBucket } from "@/lib/activity-distribution";
 import { ActivityRangePicker, type ActivityRange } from "./activity-range-picker";
+import { ActivityCalendar, monthDays, openings } from "./activity-calendar";
 import { ActivityGraphs } from "./activity-graphs";
 import styles from "./traffic-chart.module.css";
 
 const count = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 });
-const compact = new Intl.NumberFormat("es-CL", { notation: "compact", maximumFractionDigits: 1 });
 const monthLabel = new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric", timeZone: "UTC" });
 const dayLabel = new Intl.DateTimeFormat("es-CL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-const weekdays = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const dateOf = (date: string) => new Date(`${date}T12:00:00Z`);
-const openings = (n: number) => `${count.format(n)} ${n === 1 ? "apertura" : "aperturas"}`;
 
 function TagList({ tags }: { tags: { id: number; name: string; uses: number }[] }) {
   return <ul className={styles.tagList}>{tags.map(tag =>
@@ -49,12 +47,7 @@ export function TrafficChart({ context, today, siteUrl, names, clients, isAdmin,
   const floors = visible.filter(client => visible.length === 1 || client.linkCount || client.tags.length || client.drawing?.shapes.length);
   const currentMonth = today.slice(0, 7);
   const month = useSearchParams().get("mes") ?? currentMonth;
-  const first = dateOf(month + "-01");
-  const length = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
-  const days = Array.from({ length }, (_, i) => {
-    const date = month + "-" + String(i + 1).padStart(2, "0");
-    return { date, total: records[date]?.total ?? 0 };
-  });
+  const days = monthDays(month, records);
   const total = days.reduce((n, day) => n + day.total, 0);
   const active = new Set(days.flatMap(day => Object.keys(records[day.date]?.tags ?? {}))).size;
   function showMonth(target: string) {
@@ -89,8 +82,6 @@ export function TrafficChart({ context, today, siteUrl, names, clients, isAdmin,
     setRange(null);
     setDates(current => current.includes(day) ? current.filter(d => d !== day) : [...current, day]);
   }
-  const peak = Math.max(1, ...days.map(day => day.total));
-  const offset = (dateOf(days[0].date).getUTCDay() + 6) % 7;
   const period = monthLabel.format(dateOf(`${month}-01`));
 
 
@@ -120,20 +111,7 @@ export function TrafficChart({ context, today, siteUrl, names, clients, isAdmin,
             <span aria-hidden="true">×</span> Limpiar selección
           </button>
         </div>
-        <div className={styles.legend}>Menos <span aria-hidden="true">{[1, 2, 3, 4, 5].map(level => <i key={level} data-level={level} />)}</span> Más aperturas</div>
-        <div className={styles.calendar} role="group" aria-label={`Aperturas por día en ${period}`}>
-          {weekdays.map(label => <span className={styles.weekday} key={label}>{label}</span>)}
-          {days.map((item, i) => {
-            const future = item.date > today;
-            return <button type="button" className={styles.day} key={item.date} disabled={future}
-              style={i === 0 ? { gridColumnStart: offset + 1 } : undefined}
-              data-level={Math.ceil(5 * item.total / peak)} aria-pressed={range ? item.date >= range.start && item.date <= range.end : dates.includes(item.date)}
-              aria-label={`${dayLabel.format(dateOf(item.date))}, ${future ? "día futuro" : openings(item.total)}`}
-              onClick={() => toggle(item.date)}>
-              <span>{i + 1}</span>{!future && <b>{item.total < 1000 ? count.format(item.total) : compact.format(item.total)}</b>}
-            </button>;
-          })}
-        </div>
+        <ActivityCalendar days={days} today={today} dates={dates} range={range} onToggle={toggle} />
         <aside className={styles.detail} aria-label="Detalle de la selección">
           <div className={styles.daySummary} aria-live="polite" aria-atomic="true">
             <h3>{selectedLabel}</h3><p><strong>{count.format(average)}</strong> {average === 1 ? "apertura" : "aperturas"}{!exact && " por día"}</p>

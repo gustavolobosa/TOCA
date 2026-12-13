@@ -1,6 +1,15 @@
+function priceWithVat(net: number) {
+  const vat = Math.round(net * 19 / 100);
+  return { net, vat, total: net + vat };
+}
+
+function planPrice(monthlyNet: number, months: 1 | 12) {
+  return { monthlyNet, months, ...priceWithVat(monthlyNet * months) };
+}
+
 export const plans = {
-  mensual: { name: "Plan mensual", net: 2200, vat: 418, total: 2618, months: 1, period: "mes" },
-  anual: { name: "Plan anual", net: 22000, vat: 4180, total: 26180, months: 12, period: "año" },
+  mensual: { name: "Plan mensual", ...planPrice(2300, 1), period: "mes" },
+  anual: { name: "Plan anual", ...planPrice(1900, 12), period: "año" },
 } as const;
 export type PlanId = keyof typeof plans;
 export const maxNfcQuantity = 100;
@@ -13,7 +22,5 @@ export function pesos(value: number) { return new Intl.NumberFormat("es-CL", { s
 export const maxMonthlyUnitNet = 1000000;
 export function assignedMonthlyPrice(quantity: number, unitNet: number) {
   if (!isNfcQuantity(quantity) || !Number.isInteger(unitNet) || unitNet < 1 || unitNet > maxMonthlyUnitNet) return null;
-  const net = quantity * unitNet;
-  const vat = Math.round(net * 19 / 100);
-  return { net, vat, total: net + vat };
+  return priceWithVat(quantity * unitNet);
 }

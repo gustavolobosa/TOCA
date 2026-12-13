@@ -140,7 +140,10 @@ export default function Checkout({ planId, resultPage = false, authenticated = t
         <div><dt>IVA (19 %)</dt><dd>{validQuantity ? pesos(total - net) : "—"}</dd></div>
         <div><dt><strong>Total por {plan.period}</strong></dt><dd><strong>{validQuantity ? pesos(total) : "—"}</strong></dd></div>
       </dl>
-      <p>{plan.months === 12 ? "Pagas 10 meses y recibes 12. Cobro anual por adelantado, con renovación automática cada 12 meses." : "Cobro mensual con renovación automática."}</p>
+      <p>{plan.months === 12 ? <>
+        {!active && !resultPage && <>Equivale a {pesos(plan.monthlyNet)} + IVA al mes por NFC. </>}
+        Pagas el año completo por adelantado. La suscripción se renueva automáticamente cada 12 meses.
+      </> : "Cobro mensual con renovación automática."}</p>
       <p>Los datos de tu tarjeta y la autorización del cobro se ingresan en Mercado Pago.</p>
       {!authenticated && validQuantity && <div className={styles.actions}>
         <Link className="button button-primary" href={`/registro?next=${encodeURIComponent(returnPath)}`}>Crear cuenta y continuar</Link>

@@ -127,3 +127,66 @@
 .clickBasis, .buttonDestination { display: block; font-size: 12px; color: var(--muted); }
 .clickBasis { margin-inline-start: 16px; }
 .buttonDestination { margin-inline-start: 13px; }
+
+/* Vista compacta de la demo pública. */
+.preview .report {
+  grid-template-columns: 1fr auto;
+  grid-template-areas: "tools tools" "calendar calendar" "key reset";
+  gap: 12px 0;
+  border: 0;
+  min-width: 0;
+  align-content: start;
+}
+.preview .toolbar { justify-content: space-between; gap: 8px; padding: 0; }
+.preview .period strong { min-width: 9.5em; font-size: 16px; }
+.preview .period button { border-radius: 50%; width: 36px; height: 36px; }
+.preview .period button:hover:not(:disabled) { background: var(--foam); }
+.preview .calendar { gap: 5px; border: 0; padding: 0; }
+.preview .day { min-height: 45px; padding: 4px 6px; border: 1px solid transparent; border-radius: 7px; }
+.preview .day b { font-size: 16px; }
+.preview .day[aria-pressed=true] { background: var(--ink); color: white; outline: none; }
+.preview .day:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.preview .legend { padding: 0; font-size: 12px; }
+.preview .graphs { margin-top: 0; }
+.preview .graphGrid { grid-template-columns: minmax(0,1fr) minmax(0,1.1fr); gap: 0; }
+.preview .graphCard { padding: var(--pad); border: 0; border-radius: 0; }
+.preview .graphCard + .graphCard { border-left: 1px solid var(--line); }
+.preview .graphCard h2 { font-size: 20px; }
+.preview .linePlot { height: 188px; }
+.preview .piePlot { height: 185px; }
+.preview .graphCard table { font-size: 13px; }
+.preview .graphCard th { white-space: nowrap; font-size: 12px; }
+.preview [data-exact=true] :is(th,td):nth-child(3) { display: none; }
+@media (min-width: 560px) {
+  .preview .graphCard:last-child {
+    display: grid;
+    grid-template-columns: minmax(122px, 1fr) minmax(0, 1.85fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 16px;
+    align-items: center;
+  }
+  .preview .graphCard:last-child > :is(h2,p) { grid-column: 1 / -1; }
+}
+@media (max-width: 370px), (min-width: 901px) and (max-width: 1149px) {
+  .preview .graphCard :is(th,td):nth-child(3) { display: none; }
+}
+@media (min-width: 901px) and (max-width: 1100px) {
+  .preview .period strong { min-width: 9.2em; font-size: 14px; }
+  .preview .toolbar > button { padding-inline: 6px; font-size: 13px; }
+}
+@media (max-width: 900px) {
+  .preview .graphGrid { grid-template-columns: minmax(0, 1fr); }
+  .preview .graphCard + .graphCard { border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 480px) {
+  .preview .report { grid-template-areas: "month month" "picker reset" "calendar calendar" "key key"; }
+  .preview .toolbar { display: contents; }
+  .preview .toolbar > button { grid-area: picker; justify-self: start; padding-inline: 8px; font-size: 13px; }
+  .preview .period { grid-area: month; justify-content: space-between; }
+  .preview .legend { justify-content: center; }
+  .preview .calendar { gap: 3px; }
+  .preview .day { padding: 3px; }
+  .preview .day b { font-size: 14px; }
+  .preview .graphCard table { font-size: 12px; }
+  .preview .graphCard td i { margin-right: 4px; }
+}

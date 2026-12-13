@@ -58,7 +58,7 @@ export function BuyDialog({ mode }: { mode: "test" | "production" }) {
         {quote ? <p>{plans[plan].name} · {quantity} NFC{quote.promoCode && <> · {quote.promoCode}</>}</p> : <>
           <div className={styles.inputs}><label>Cantidad de NFC<input type="number" min={1} max={maxNfcQuantity} required step={1} value={qty} disabled={busy} onChange={e=>setQty(e.target.value)}/></label>
             <label>Frecuencia<select value={plan} disabled={busy} onChange={e=>setPlan(e.target.value as PlanId)}><option value="mensual">Mensual</option><option value="anual">Anual</option></select></label></div>
-          <p>{pesos(plans[plan].total)} con IVA por NFC al {plans[plan].period}.{plan === "anual" && " Pagas 10 meses y recibes 12."}</p>
+          <p>{pesos(plans[plan].total)} con IVA por NFC al {plans[plan].period}.{plan === "anual" && ` Equivale a ${pesos(plans.anual.monthlyNet)} + IVA al mes por NFC al pagar el año completo.`}</p>
           {plan === "mensual" && <details className={styles.promo}><summary>Ingresar código promocional</summary><label>Código<input maxLength={32} value={code} disabled={busy} onChange={e=>setCode(e.target.value)} autoCapitalize="characters" /></label></details>}
         </>}
         <p className={styles.quote}>{isNfcQuantity(quantity) ? pesos(quote?.totalAmount ?? plans[plan].total * quantity) : "—"} <small>/ {plans[plan].period} · IVA incluido</small></p>

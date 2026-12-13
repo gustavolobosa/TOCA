@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 600 310" preserveAspectRatio="none" fill="none" stroke="#8aafa9" stroke-width="1.6" stroke-linejoin="round">
+  <defs>
+    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse">
+      <path d="M16 0H0V16" stroke="#dcece8" stroke-width="1"/>
+    </pattern>
+    <g id="plant">
+      <circle r="15" fill="#fff"/>
+      <g fill="#b5d9bf" stroke="#689d82" stroke-width="1.3">
+        <path d="M0 0Q-16 -5 -8 -22Q8 -14 0 0ZM0 0Q0 -16 18 -16Q16 -2 0 0ZM0 0Q10 -9 23 4Q7 12 0 0ZM0 0Q13 2 10 20Q-3 17 0 0ZM0 0Q5 16 -12 21Q-16 6 0 0ZM0 0Q-8 11 -23 -2Q-10 -11 0 0Z"/>
+      </g>
+    </g>
+    <g id="chair">
+      <rect x="-17" y="-14" width="34" height="27" rx="8" fill="#e2efec"/>
+      <path d="M-19 1V-9Q-19 -16 -11 -16H11Q19 -16 19 -9V1" stroke-width="4"/>
+    </g>
+    <g id="table">
+      <use xlink:href="#chair" transform="translate(-31 -40) rotate(-37)"/>
+      <use xlink:href="#chair" transform="translate(31 -40) rotate(37)"/>
+      <use xlink:href="#chair" transform="translate(-31 40) rotate(-143)"/>
+      <use xlink:href="#chair" transform="translate(31 40) rotate(143)"/>
+      <circle r="49" fill="#fffaf0" stroke="#b4ae96" stroke-width="2.5"/>
+      <circle r="43" stroke="#e0d9c3"/>
+    </g>
+    <g id="cup" fill="#fff">
+      <circle r="10"/><rect x="5" y="-2" width="5" height="4" rx="2"/><circle r="6" fill="#ddc29f"/>
+    </g>
+  </defs>
+  <path fill="url(#grid)" stroke="none" d="M0 0H600V310H0Z"/>
+  <path d="M390 295H15V15H585V295H452" stroke="#739993" stroke-width="5"/>
+  <path d="M390 295V235A60 60 0 0 1 450 295" stroke="#9ebbb7"/>
+  <path d="M15 146H585" stroke-dasharray="5 6" stroke="#ccdfdc"/>
+  <g fill="#fffaf0" stroke="#b4ae96" stroke-width="2">
+    <rect x="57" y="43" width="210" height="75" rx="13"/>
+    <rect x="320" y="43" width="225" height="75" rx="13"/>
+  </g>
+  <g fill="#e6efef" stroke="#90aaa8">
+    <rect x="67" y="63" width="28" height="36" rx="4"/>
+    <path d="M72 70H90V80H72ZM72 86H89M72 91H89"/>
+    <rect x="489" y="53" width="45" height="56" rx="5"/>
+    <circle cx="511" cy="69" r="9"/><circle cx="511" cy="93" r="9"/>
+    <path d="M502 69H491M502 93H491" stroke-width="4"/>
+    <rect x="334" y="57" width="24" height="45" rx="4"/>
+    <path d="M340 66H352M340 74H352M340 82H352M340 90H352"/>
+  </g>
+  <use xlink:href="#cup" x="236" y="71"/>
+  <use xlink:href="#cup" x="247" y="94"/>
+  <use xlink:href="#table" x="108" y="223"/>
+  <use xlink:href="#table" x="300" y="223"/>
+  <use xlink:href="#table" x="492" y="223"/>
+  <use xlink:href="#plant" x="42" y="41"/>
+  <use xlink:href="#plant" x="559" y="134"/>
+  <use xlink:href="#plant" x="40" y="270"/>
+  <use xlink:href="#plant" x="558" y="269"/>
+</svg>

@@ -110,7 +110,7 @@ Esto administra el servicio digital. No programa ni despacha las etiquetas físi
 
 1. Entra a TOCA con tu cuenta verificada. El cambio a producción no requiere registrarte otra vez.
 2. Inicia una **compra nueva** desde Precios: los enlaces de compras de prueba siguen siendo de prueba.
-3. Elige **mensual, 1 NFC**: total **$2.618 CLP con IVA**, con renovación mensual.
+3. Elige **mensual, 1 NFC**. El total con IVA es **$2.737 CLP** con renovación mensual.
 4. Abre Mercado Pago y utiliza una tarjeta real y una cuenta compradora real distinta de la cuenta vendedora. No uses el comprador ficticio ni la tarjeta `5416…2580`.
 5. Confirma el cobro. Es una compra real: se descontará dinero y se autoriza la renovación.
 6. Al volver, espera la confirmación automática. Comprueba **Mis compras**, el monto, la vigencia y que aparezca un solo NFC nuevo sin marca de prueba, propio y pendiente de configuración. Guarda su primer destino y comprueba que se active con pago vigente.
@@ -122,10 +122,12 @@ No uses un enlace antiguo ni repitas una compra si el resultado es incierto: abr
 
 | Por NFC | Neto | IVA | Total |
 | --- | ---: | ---: | ---: |
-| Mensual | $2.200 | $418 | $2.618 |
-| Anual: 12 meses, pagas 10 | $22.000 | $4.180 | $26.180 |
+| Mensual | $2.300 | $437 | $2.737 |
+| Anual ($1.900 netos al mes) | $22.800 | $4.332 | $27.132 |
 
-Cantidad entre 1 y 100; aumento lineal. Tres NFC: $7.854 mensuales o $78.540 anuales, IVA incluido. Los precios no cambiaron en esta implementación.
+El plan anual se cobra en un solo pago anticipado por 12 meses. Frente a 12 pagos mensuales, ahorras $5.712 por NFC con IVA (17% redondeado).
+
+Puedes contratar entre 1 y 100 NFC. Tres NFC cuestan $8.211 mensuales o $81.396 anuales, IVA incluido. Estas tarifas aplican a nuevas contrataciones sin promoción. Las suscripciones vigentes conservan su importe contratado.
 
 ## 7. Mantener las pruebas y volver atrás
 
