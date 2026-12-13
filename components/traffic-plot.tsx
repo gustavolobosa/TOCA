@@ -1,17 +1,10 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { formatDay } from "@/lib/format";
 
 export type TrafficSeries = { id: string; label: string; color: string; values: number[] };
 
-// Las fechas ISO ya representan días de Chile. Evitar Intl aquí: sus datos de
-// idioma pueden diferir entre Node y el navegador durante la hidratación.
-const months = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-function formatDay(isoDay: string, full = false) {
-  const [year, month, day] = isoDay.split("-");
-  const name = months[Number(month) - 1];
-  return full ? `${Number(day)} de ${name} de ${year}` : `${Number(day)} ${name.slice(0, 3)}`;
-}
 const formatCount = (value: number) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
 export function TrafficPlot({ dates, series, title = "Visitas por día", compact = false }: { dates: string[]; series: TrafficSeries[]; title?: string; compact?: boolean }) {

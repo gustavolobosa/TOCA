@@ -6,9 +6,9 @@ import type { DayBucket } from "@/lib/activity-distribution";
 import styles from "./traffic-chart.module.css";
 
 const number = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 });
-const colors = ["#D69B27", "#16846F", "#D46455", "#476BD0", "#8557A0", "#697889"];
+const colors = ["#D69B27", "#16846F", "#D46455", "var(--ink)", "#8557A0", "#697889"];
 const knownColors = ["Reseña de Google", "WhatsApp", "Instagram", "Página de opciones", "Enlace genérico", "Sin clasificar"];
-const tick = { fill: "#536774", fontSize: 12 };
+const tick = { fill: "var(--muted)", fontSize: 12 };
 const hourLabel = (h: number) => String(h).padStart(2, "0") + ":00";
 
 export function ActivityGraphs({ sum, divisor, exact, clicksError, scope }: {
@@ -40,11 +40,11 @@ export function ActivityGraphs({ sum, divisor, exact, clicksError, scope }: {
       <article className={styles.graphCard}><h2>Aperturas por hora</h2><p>{scope && `${scope} · `}{exact ? "Aperturas del día" : "Promedio diario en cada hora"} · Hora de Chile</p>
         <div className={styles.linePlot}><ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <LineChart accessibilityLayer title="Aperturas por hora" data={hours} margin={{left: 0,right: 14,top: 12,bottom: 8}}>
-            <CartesianGrid vertical={false} stroke="#dde4e6" strokeDasharray="3 4"/>
+            <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="3 4"/>
             <XAxis dataKey="hour" tickLine={false} axisLine={false} tick={tick} tickMargin={8} ticks={[0,4,8,12,16,20,23]} tickFormatter={h => String(h).padStart(2,"0")+" h"}/>
             <YAxis width={32} allowDecimals={!exact} domain={[0,(max: number) => Math.max(1, Math.ceil(max))]} axisLine={false} tickLine={false} tick={tick} tickFormatter={v => number.format(v)}/>
             <Tooltip labelFormatter={h => hourLabel(Number(h))} formatter={v => [number.format(Number(v)),unit]}/>
-            <Line type="monotone" strokeLinejoin="round" strokeLinecap="round" dataKey="value" stroke="#25766f" strokeWidth={2.5} dot={false} activeDot={{r:5}} isAnimationActive={false}/>
+            <Line type="monotone" strokeLinejoin="round" strokeLinecap="round" dataKey="value" stroke="var(--brand)" strokeWidth={2.5} dot={false} activeDot={{r:5}} isAnimationActive={false}/>
           </LineChart>
         </ResponsiveContainer></div>
       </article>

@@ -8,6 +8,15 @@ export function formatDate(value: string | null) {
   return value ? formatter.format(new Date(value)) : "Todavía sin visitas";
 }
 
+// Los días ISO ya representan fechas de Chile. Intl puede abreviar un mismo
+// mes de manera distinta en el servidor y el navegador durante la hidratación.
+const months = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+export function formatDay(isoDay: string, full = false) {
+  const [year, month, day] = isoDay.split("-");
+  const name = months[Number(month) - 1];
+  return full ? `${Number(day)} de ${name} de ${year}` : `${Number(day)} ${name.slice(0, 3)}`;
+}
+
 export function statsStartDay(now = new Date(), days = 30) {
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Santiago" }).format(now);
   // Restar fechas de calendario, no horas: el cambio de hora de Chile mueve el límite.

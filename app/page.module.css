@@ -10,20 +10,10 @@
 .footer .wordmark { font-size: 28px; }
 
 .marketing {
-  --ink: #07313c;
-  --brand: #008a82;
-  --mint: #54e1c6;
-  --foam: #e6faf5;
-  --muted: #365961;
-  --blue: #007972;
-  --blue-dark: #005e58;
-  --line: #d5e7e5;
   --content-width: min(1240px, 86%);
   min-height: 100svh;
-  color: var(--ink);
   font-size: 17px;
 }
-.marketing ::selection { background: var(--mint); color: var(--ink); }
 .marketing .header, .marketing .footer, .destinations, .split {
   width: var(--content-width);
   margin-inline: auto;
