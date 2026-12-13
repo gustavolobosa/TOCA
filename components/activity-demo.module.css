@@ -1,0 +1,112 @@
+.demo {
+  --pad: clamp(18px, 2.1vw, 30px);
+  --heat-1: #f0f9f7;
+  --heat-2: #d4f4ed;
+  --heat-3: #a8e7dc;
+  --heat-4: #76d7c7;
+  --heat-5: #41baab;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  overflow: clip;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.demo h3, .summary dl, .summary dd { margin: 0; }
+.demo h3 { font-size: 20px; letter-spacing: -.025em; }
+.summary, .business, .summary dl, .floor header, .selection {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.summary { padding: 20px var(--pad); flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+.business { gap: 16px; }
+.business h3 { font-size: clamp(20px, 1.85vw, 26px); }
+.business span, .summary dt, .summary small, .floor header span, .selection { font-size: 14px; color: var(--muted); }
+.summary dl { gap: clamp(16px, 3vw, 46px); }
+.summary dl > div + div { padding-left: clamp(16px, 3vw, 46px); border-left: 1px solid var(--line); }
+.summary dd { font-size: 26px; font-weight: 650; line-height: 1.2; letter-spacing: -.02em; }
+.summary small { letter-spacing: 0; font-weight: 500; }
+.explore { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+.explore > * { padding: var(--pad); }
+.clear, .selection button { border: 0; padding: 6px 0; background: transparent; color: var(--blue-dark); font-weight: 600; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; }
+.clear { grid-area: reset; }
+.clear:disabled { color: var(--muted); opacity: .7; cursor: default; text-decoration: none; }
+.floor { display: flex; flex-direction: column; gap: 12px; border-left: 1px solid var(--line); }
+.floor header { min-height: 40px; }
+.floor header span { text-align: right; }
+.floor header span::first-letter { text-transform: uppercase; }
+.plan {
+  position: relative;
+  flex: 1;
+  min-height: 250px;
+  container-type: inline-size;
+  background: #f3faf8 url(/images/plano-cafe.svg) center / 100% 100% no-repeat;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.plan button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  column-gap: 4px;
+  font-size: clamp(12px, 2.85cqw, 15px);
+  line-height: 1.15;
+  font-weight: 550;
+  width: 24%;
+  max-width: 110px;
+  min-height: 48px;
+  padding: 5px;
+  background: white;
+  border: 1px solid #6ca8a1;
+  border-radius: 9px;
+  box-shadow: 0 3px 7px #07313c12;
+  color: var(--ink);
+}
+.plan [data-level="1"] { background: var(--heat-1); }
+.plan [data-level="2"] { background: var(--heat-2); }
+.plan [data-level="3"] { background: var(--heat-3); }
+.plan [data-level="4"] { background: var(--heat-4); }
+.plan [data-level="5"] { background: var(--heat-5); }
+.plan button:hover { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.plan button[aria-pressed=true] { background: var(--ink); color: white; border-color: var(--ink); }
+.plan button strong { grid-column: 1 / -1; font-size: 1.3em; font-weight: 650; }
+.plan button svg { width: 1.15em; height: 1.15em; }
+.selection { min-height: 34px; }
+.selection button { flex: none; }
+.charts { border-top: 1px solid var(--line); min-height: 285px; }
+.charts > p { padding: var(--pad); color: var(--muted); }
+.charts :global(.recharts-default-tooltip) {
+  max-width: 160px;
+  white-space: normal !important;
+  border-radius: 9px;
+  font-size: 13px;
+}
+.charts :global(.recharts-tooltip-item) { color: var(--ink) !important; }
+@media (max-width: 900px) {
+  .charts { min-height: 555px; }
+  .summary dl { flex: 1 0 100%; justify-content: flex-start; }
+  .explore { grid-template-columns: minmax(0,1fr); }
+  .floor { border-left: 0; border-top: 1px solid var(--line); }
+  .plan { flex: none; aspect-ratio: 2; min-height: 200px; }
+}
+@container (max-width: 350px) {
+  .plan button { display: flex; flex-direction: column; width: 27%; }
+  .plan button svg { display: none; }
+}
+@media (max-width: 540px) {
+  .demo { --pad: 14px; border-radius: 16px; }
+  .business img { width: 54px; height: auto; }
+  .business { gap: 10px; }
+  .summary dl { justify-content: space-between; gap: 6px; align-items: stretch; }
+  .summary dt, .summary small { font-size: 12px; }
+  .summary dl > div + div { padding-left: 10px; }
+  .summary dd { font-size: 21px; }
+  .summary dl > div { display: grid; align-content: space-between; }
+  .floor header h3 { font-size: 17px; }
+  .selection, .clear, .floor header span { font-size: 12px; }
+}

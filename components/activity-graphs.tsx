@@ -11,7 +11,9 @@ const knownColors = ["Reseña de Google", "WhatsApp", "Instagram", "Página de o
 const tick = { fill: "#536774", fontSize: 12 };
 const hourLabel = (h: number) => String(h).padStart(2, "0") + ":00";
 
-export function ActivityGraphs({ sum, divisor, exact, clicksError }: { clicksError: boolean; sum: DayBucket; divisor: number; exact: boolean }) {
+export function ActivityGraphs({ sum, divisor, exact, clicksError, scope }: {
+  clicksError: boolean; sum: DayBucket; divisor: number; exact: boolean; scope?: string;
+}) {
   const [expanded, setExpanded] = useState(false);
   const hours = sum.hours.map((v, h) => ({ hour: h, value: v / divisor }));
   const pie = Object.entries(sum.destinations).map(([key, value]) => {
@@ -33,11 +35,11 @@ export function ActivityGraphs({ sum, divisor, exact, clicksError }: { clicksErr
     aria-controls="option-click-detail" onClick={() => setExpanded(!expanded)}>Página de opciones <span aria-hidden="true">{expanded ? "▴" : "▾"}</span></button>;
   const unit = exact ? "Aperturas" : "Promedio por día";
 
-  return <section id="graficos" className={styles.graphs} aria-label="Gráficos de actividad">
+  return <section id="graficos" className={styles.graphs} aria-label="Gráficos de actividad" data-exact={exact}>
     <div className={styles.graphGrid}>
-      <article className={styles.graphCard}><h2>Aperturas por hora</h2><p>{exact ? "Aperturas del día" : "Promedio diario en cada hora"} · Hora de Chile</p>
+      <article className={styles.graphCard}><h2>Aperturas por hora</h2><p>{scope && `${scope} · `}{exact ? "Aperturas del día" : "Promedio diario en cada hora"} · Hora de Chile</p>
         <div className={styles.linePlot}><ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <LineChart accessibilityLayer data={hours} margin={{left: 0,right: 14,top: 12,bottom: 8}}>
+          <LineChart accessibilityLayer title="Aperturas por hora" data={hours} margin={{left: 0,right: 14,top: 12,bottom: 8}}>
             <CartesianGrid vertical={false} stroke="#dde4e6" strokeDasharray="3 4"/>
             <XAxis dataKey="hour" tickLine={false} axisLine={false} tick={tick} tickMargin={8} ticks={[0,4,8,12,16,20,23]} tickFormatter={h => String(h).padStart(2,"0")+" h"}/>
             <YAxis width={32} allowDecimals={!exact} domain={[0,(max: number) => Math.max(1, Math.ceil(max))]} axisLine={false} tickLine={false} tick={tick} tickFormatter={v => number.format(v)}/>
@@ -46,9 +48,9 @@ export function ActivityGraphs({ sum, divisor, exact, clicksError }: { clicksErr
           </LineChart>
         </ResponsiveContainer></div>
       </article>
-      <article className={styles.graphCard}><h2>Destino de las aperturas</h2><p>Destino inicial de cada apertura</p>
+      <article className={styles.graphCard}><h2>Destino de las aperturas</h2><p>{scope ? `${scope} · ${number.format(sum.total)} aperturas` : "Destino inicial de cada apertura"}</p>
         {pie.length ? <div className={styles.piePlot}><ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <PieChart><Pie data={pie} nameKey="name" dataKey="value" outerRadius="90%" stroke="white" strokeWidth={2} isAnimationActive={false}
+          <PieChart title="Destino de las aperturas"><Pie data={pie} nameKey="name" dataKey="value" outerRadius="90%" stroke="white" strokeWidth={pie.length > 1 ? 2 : 0} isAnimationActive={false}
               onClick={sector => { if (sector.name === "Página de opciones") setExpanded(open => !open); }}/>
             <Tooltip formatter={(v, name) => [`${number.format(Number(v))} en total · ${number.format(Number(v) / divisor)} por día`,name]}/></PieChart>
         </ResponsiveContainer></div> : <p className={styles.noData}>Sin aperturas para distribuir.</p>}

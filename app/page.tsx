@@ -2,82 +2,86 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 
+import { ActivityDemo } from "@/components/activity-demo";
 import { MarketingPage } from "@/components/marketing-page";
-import { TrafficPlot } from "@/components/traffic-plot";
+import { OptionSymbol } from "@/components/option-grid";
+import { StandPreview } from "@/components/stand-preview";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
-  title: "TOCA | Conecta tu comercio con un toque",
-  description: "Conecta a tus clientes con tus redes, WhatsApp o reseñas de Google. Cambia el destino de tu NFC y consulta sus visitas desde TOCA.",
+  title: "TOCA | Stands NFC personalizados con tu logo",
+  description: "Conecta a tus clientes con tu carta, reseñas de Google, Instagram o WhatsApp. Personaliza tu stand NFC con QR, cambia el enlace y mide las visitas.",
 };
 
-const exampleDates = Array.from({ length: 30 }, (_, index) => `2026-04-${String(index + 1).padStart(2, "0")}`);
-const exampleSeries = [
-  { id: "caja", label: "Caja", color: "#2458d3", values: [18, 21, 25, 24, 23, 28, 32, 35, 40, 45, 43, 42, 48, 52, 57, 63, 69, 67, 65, 71, 77, 84, 88, 92, 98, 96, 102, 108, 114, 120] },
-  { id: "meson", label: "Mesón", color: "#13795b", values: [8, 10, 11, 13, 15, 14, 13, 17, 20, 23, 26, 27, 26, 25, 30, 34, 37, 40, 43, 42, 40, 44, 48, 51, 54, 52, 56, 59, 62, 65] },
-];
+const destinations = [
+  ["google_review", "Reseñas de Google", "Google"],
+  ["instagram", "Instagram"],
+  ["whatsapp", "WhatsApp"],
+  ["book", "Carta digital", "Carta"],
+  ["link", "Tu sitio web", "Web"],
+] as const;
 
 export default function HomePage() {
   return <MarketingPage>
     <main id="contenido">
-      <section className={styles.hero} aria-labelledby="presentacion">
-        <div className={styles.heroCopy}>
-          <h1 id="presentacion">Las reseñas de Google empiezan en tu mesón.</h1>
-          <p>Tu cliente acerca el celular al soporte TOCA y abre el enlace para dejar su reseña.</p>
-          <div className={styles.actions}>
+      <StandPreview />
+
+      <ul className={styles.destinations} aria-label="Destinos que puedes conectar">
+        {destinations.map(([icon, label, short]) => <li key={icon}>
+          <span data-icon={icon}><OptionSymbol name={icon} /></span>
+          {short ? <><span className={styles.full}>{label}</span><span className={styles.short}>{short}</span></> : label}
+        </li>)}
+      </ul>
+
+      <section id="como-funciona" className={styles.split} aria-labelledby="funciona">
+        <Image className={styles.cafe} src="/images/stand-en-uso.webp" width={1254} height={1254}
+          sizes="(max-width: 760px) 92vw, (max-width: 1440px) 42vw, 600px"
+          alt="Una persona acerca el celular al stand personalizado de Café Nube en el mesón." />
+        <div>
+          <h2 id="funciona">¿Cómo funciona?</h2>
+          <ol className={styles.steps}>
+            <li><h3>Nos envías tu logo</h3><p>Diseñamos tu stand, grabamos tu marca y configuramos el enlace que elijas.</p></li>
+            <li><h3>Lo pones en tu mesón</h3><p>Tu cliente acerca el celular al stand o escanea el QR. El enlace se abre sin instalar una app.</p></li>
+            <li><h3>Cambias el enlace cuando quieras</h3><p>Hoy puedes mostrar tu carta y mañana pedir reseñas de Google. Lo ajustas desde tu panel con el mismo stand.</p></li>
+          </ol>
+        </div>
+      </section>
+
+      <section id="actividad" className={styles.activity} aria-labelledby="titulo-actividad">
+        <div className={styles.showcase}>
+          <header>
+            <h2 id="titulo-actividad">Descubre lo que pasa después de cada toque.</h2>
+            <p>Elige uno o varios días y toca un NFC en el plano para explorar sus aperturas.</p>
             <Link className={`button button-primary ${styles.primary}`} href="/precios">Ver planes</Link>
-            <a className={styles.textLink} href="#como-funciona">Cómo funciona</a>
-          </div>
-        </div>
-        <figure className={styles.product}>
-          <Image src="/images/toca-en-uso.png" width={1536} height={1024}
-            alt="Soporte acrílico en el mesón junto a un celular con una reseña de Google abierta."
-            sizes="(max-width: 760px) calc(100vw - 40px), (max-width: 1440px) 53vw, 700px"
-            loading="eager" fetchPriority="high" />
-          <figcaption>Soporte acrílico con NFC incluido.</figcaption>
-        </figure>
-      </section>
-
-      <section id="como-funciona" className={styles.how} aria-labelledby="cambio">
-        <div className={styles.split}>
-          <div className={styles.sectionCopy}>
-            <h2 id="cambio">El mismo soporte, otro destino.</h2>
-            <p>Cambia el enlace desde tu panel, sin costo extra. El soporte se queda en el mesón y tu cliente lo usa sin instalar una app.</p>
-          </div>
-          <div className={styles.demo}>
-            <h3>Ejemplo de cambio de enlace</h3>
-            <dl>
-              <div><dt>Antes</dt><dd>Reseñas de Google</dd></div>
-              <div><dt>Ahora</dt><dd>WhatsApp del local</dd></div>
-            </dl>
-          </div>
+          </header>
+          <ActivityDemo />
         </div>
       </section>
 
-      <section className={styles.activity} aria-labelledby="actividad">
-        <div className={styles.split}>
-          <div className={styles.sectionCopy}>
-            <h2 id="actividad">¿Qué soporte usan más tus clientes?</h2>
-            <p>Compara cuántas veces se abrió el enlace desde la caja y desde el mesón.</p>
-          </div>
-          <div className={styles.chart}>
-            <p>Ejemplo de aperturas del enlace</p>
-            <TrafficPlot dates={exampleDates} series={exampleSeries} />
-          </div>
+      <section id="preguntas" className={styles.split} aria-labelledby="dudas">
+        <div>
+          <h2 id="dudas">Preguntas frecuentes</h2>
+          <a className={styles.contact} href={getWhatsAppUrl()}><OptionSymbol name="whatsapp" /> Escríbenos por WhatsApp</a>
+          <p className={styles.hours}>Atendemos todos los días de 09:00 a 18:00, hora de Chile. Respondemos en menos de 24 horas.</p>
         </div>
-      </section>
-
-      <section className={styles.contact} aria-labelledby="incluye">
-        <div className={styles.sectionCopy}>
-          <h2 id="incluye">Listo para tu comercio.</h2>
-          <p>Tu plan incluye el soporte acrílico, el diseño y la configuración inicial.</p>
-          <Link className={styles.textLink} href="/precios">Ver tamaños y precios</Link>
-        </div>
-        <div className={styles.support}>
-          <h3>¿Tienes dudas?</h3>
-          <p>Atendemos todos los días de 09:00 a 18:00, hora de Chile. Respondemos en menos de 24 horas.</p>
-          <a className={styles.textLink} href={getWhatsAppUrl()}>Escríbenos por WhatsApp</a>
+        <div className={styles.faq}>
+          <details>
+            <summary>¿Qué incluye mi plan?</summary>
+            <p>Incluye el stand blanco con NFC y QR, el diseño con tu logo, la configuración inicial y el acceso al panel. <Link href="/precios">Compara el plan mensual y el anual.</Link></p>
+          </details>
+          <details>
+            <summary>¿Y si el celular no tiene NFC?</summary>
+            <p>Tu cliente puede escanear el código QR con la cámara del celular para abrir el mismo enlace.</p>
+          </details>
+          <details>
+            <summary>¿Puedo cambiar el destino sin pagar extra?</summary>
+            <p>Sí. Edita el enlace en tu panel y guarda los cambios. El NFC y el código QR del stand seguirán funcionando con el nuevo destino.</p>
+          </details>
+          <details>
+            <summary>¿Qué cuenta como una visita?</summary>
+            <p>Cada apertura del enlace cuenta como una visita. Una misma persona puede abrirlo varias veces. El panel no confirma si dejó una reseña o envió un mensaje.</p>
+          </details>
         </div>
       </section>
     </main>

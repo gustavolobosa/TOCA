@@ -12,8 +12,8 @@ const instrument = localFont({
 
 export function MarketingPage({ children, current }: { children: ReactNode; current?: "precios" }) {
   return <div className={`${instrument.className} ${styles.marketing}`}>
-    <PublicHeader current={current} />
+    <PublicHeader current={current ?? "inicio"} />
     {children}
-    <PublicFooter />
+    <PublicFooter marketing />
   </div>;
 }

@@ -66,10 +66,10 @@ Si conservas `TOCA_CHECKOUT_MODE=production`, **la confirmación en Mercado Pago
 
 1. Entra con una cuenta cliente verificada y sin otro checkout pendiente. La cuenta compradora de Mercado Pago debe ser distinta del vendedor.
 2. Desde Precios elige mensual y 2 NFC.
-3. Sin código debes ver $4.400 netos + $836 IVA = **$5.236/mes**.
+3. Sin código debes ver $4.600 netos + $874 IVA = **$5.474/mes**.
 4. Escribe `toca1300` y presiona **Aplicar**. Debe normalizarse a `TOCA1300`: $2.600 netos + $494 IVA = **$3.094/mes**.
 5. Cambia a 3 NFC: $3.900 netos + $741 IVA = **$4.641/mes**. Cambia nuevamente a 2 para continuar.
-6. Quita el código: vuelve a $5.236. Aplica TOCA1000: $2.000 netos + $380 IVA = **$2.380/mes**.
+6. Quita el código y comprueba que el total vuelva a $5.474. Con TOCA1000 debes ver $2.000 netos + $380 IVA = **$2.380/mes**.
 7. Elige cuál quieres pagar y presiona **Suscribirme con Mercado Pago**. El monto mensual en Mercado Pago debe coincidir exactamente con TOCA.
 8. Completa el pago. Regresa y espera la confirmación automática; no hace falta consultar manualmente.
 9. Revisa **Mis compras**: debe mostrar código, precio, pago y dos NFC asignados. En `/panel`, comprueba dos NFC nuevos a tu nombre pendientes de configuración.

@@ -10,14 +10,14 @@ const dateFormat = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "sh
 const dateOf = (iso: string) => new Date(iso + "T12:00:00Z");
 const weekdays = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
 
-function shiftMonth(month: string, by: number) {
+export function shiftMonth(month: string, by: number) {
   const d = dateOf(month + "-01");
   d.setUTCMonth(d.getUTCMonth() + by);
   return d.toISOString().slice(0, 7);
 }
 
-export function ActivityRangePicker({month, today, value, onApply}: {
-  month: string; today: string; value: ActivityRange | null; onApply: (range: ActivityRange) => void;
+export function ActivityRangePicker({month, today, firstMonth = "1000-01", value, onApply}: {
+  month: string; today: string; firstMonth?: string; value: ActivityRange | null; onApply: (range: ActivityRange) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [anchor, setAnchor] = useState(month);
@@ -70,9 +70,9 @@ export function ActivityRangePicker({month, today, value, onApply}: {
           <small>Hasta</small>{end ? dateFormat.format(dateOf(end)) : "Fecha final"}</button>
       </div>
       <div className={styles.months}>
-        <button type="button" className={styles.prev} aria-label="Mes anterior del rango" disabled={anchor <= "1000-01"} onClick={() => setAnchor(shiftMonth(anchor,-1))}><Icon name="chevron"/></button>
+        <button type="button" className={styles.prev} aria-label="Mes anterior del rango" disabled={anchor <= firstMonth} onClick={() => setAnchor(shiftMonth(anchor,-1))}><Icon name="chevron"/></button>
         <button type="button" className={styles.next} aria-label="Mes siguiente del rango" disabled={anchor >= today.slice(0,7)} onClick={() => setAnchor(shiftMonth(anchor,1))}><Icon name="chevron"/></button>
-        {anchor > "1000-01" && calendar(shiftMonth(anchor,-1), true)}{calendar(anchor, false)}
+        {anchor > firstMonth && calendar(shiftMonth(anchor,-1), true)}{calendar(anchor, false)}
       </div>
       <footer><button type="button" onClick={() => dialog.current?.close()}>Cancelar</button>
         <button type="button" className={styles.apply} disabled={!start || !end} onClick={() => {onApply({start,end}); dialog.current?.close();}}>Aplicar rango</button></footer>
